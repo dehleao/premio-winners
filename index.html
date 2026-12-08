@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prêmio Winner's Melhores do Ano</title>
+<meta name="claude:search" content="Protótipo do site de uma premiação de vôlei amador masculino do sub-18 em diante, com seis troféus por posição. O visitante vê os troféus e o cronograma, se inscreve, conhece os atletas, vota um por grupo e acompanha o ranking. Inclui o regulamento completo e as dúvidas frequentes. Visual de gala em verde com dourado, estilo cerimônia de premiação esportiva.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: noite de gala do vôlei amador, festiva mas séria e neutra
+   IDEA: o palco da cerimônia: holofote, troféu no centro, envelopes por posição
+   PICTURE: troféu estrela dourada em raios de luz sobre o verde Winner's
+   COLOUR and TYPE: verde Winner's #81974F e branco alternados, dourado só na premiação; Anton + Inter
+   LAYOUT: palco no topo, abas fixas, uma coluna calma por tela */
+:root{color-scheme:light;--g:#81974F;--g2:#6a7d3f;--g3:#4f5e2e;--gold:#e6c35c;--gold2:#b8902f;--ink:#26301a;--mut:#5c6849;--card:#f4f7ee;--line:#dde5cc;--bg:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.an{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.01em;line-height:1.05;margin:0}
+h2{font-size:clamp(32px,5vw,48px);text-wrap:balance;color:var(--g2)}.green h2,.stage h2{color:#fff}
+h3{font-size:24px}
+a{color:var(--g2);font-weight:600}
+.ttl{color:#fff;text-shadow:0 3px 0 #3f4c22,0 6px 18px rgba(0,0,0,.35)}.ttl small{color:#ffd95e}
+.logo{filter:drop-shadow(0 3px 0 #3f4c22) drop-shadow(0 8px 20px rgba(0,0,0,.4))!important}
+.gold{background:linear-gradient(180deg,#fff3b8 0%,var(--gold) 45%,var(--gold2) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.wrap{max-width:1100px;margin:0 auto}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.preview{background:var(--g3);color:#fff;font-size:13px;font-weight:600;text-align:center;padding:6px 12px}
+/* palco */
+.stage{position:relative;overflow:hidden;color:#fff;background:radial-gradient(ellipse at 50% 35%,#94aa5f 0%,var(--g) 55%,var(--g2) 100%);text-align:center;padding:36px 16px 40px}
+.rays{position:absolute;inset:-40%;background:repeating-conic-gradient(from 0deg at 50% 45%,rgba(255,255,255,.07) 0 6deg,transparent 6deg 18deg);animation:spin 90s linear infinite;pointer-events:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.rays{animation:none}}
+.stage>*{position:relative}
+.logo{width:min(300px,64vw);filter:drop-shadow(0 6px 18px rgba(0,0,0,.35))}
+.stage h1{font-size:clamp(40px,9vw,88px);margin:10px 0 4px}
+.stage h1 small{display:block;font-size:.5em}
+.sub{color:#fff;font-size:17px;margin:8px auto 0;max-width:560px}
+.trophy{width:min(330px,70vw);margin:8px auto 0;display:block;filter:drop-shadow(0 12px 18px rgba(0,0,0,.18))}
+.ctas{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:999px;border:0;font:700 16px Inter,sans-serif;cursor:pointer;text-decoration:none}
+.btn.pri{background:var(--g);color:#fff;box-shadow:0 4px 14px rgba(79,94,46,.3)}.stage .btn.pri{background:#fff;color:var(--g3)}
+.btn.sec{background:transparent;color:var(--g3);border:2px solid var(--g)}.stage .btn.sec{color:#fff;border-color:#fff}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.opt:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+/* nav */
+nav{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .row{display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,12px);max-width:1100px;margin:0 auto}
+nav a{flex:none;color:var(--mut);text-decoration:none;font-weight:600;padding:10px 14px;border-radius:999px;font-size:15px}
+nav a.on{background:var(--g);color:#fff}
+/* geral */
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.pos{text-align:center}
+.pos .ic{width:64px;height:64px;margin:0 auto 8px}
+.pos p{color:var(--mut);margin:6px 0 0;font-size:15px}
+.tl{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:2px}
+.tl li{display:grid;grid-template-columns:7.5em 1fr;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.tl b{font-family:Anton,sans-serif;font-weight:400;font-size:22px;color:#fff;white-space:nowrap}
+.formula{font-family:Anton,sans-serif;font-size:clamp(24px,4vw,36px);text-align:center;margin:18px 0;padding:22px;border-radius:18px;background:#fff;color:var(--g3)}
+.green{background:var(--g);color:#fff}.green .lead{color:#f1f5e8}.green a{color:#fff;text-decoration:underline}.green .tl li{border-color:rgba(255,255,255,.3)}
+.lead{color:var(--mut);max-width:680px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin:18px 0}
+.tabs button{flex:none;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
+.tabs button.on{background:var(--g);color:#fff;border-color:var(--g)}
+/* atletas */
+.av{width:100%;aspect-ratio:4/5;border-radius:14px;display:grid;place-items:center;font:44px Anton,sans-serif;color:rgba(255,255,255,.9)}
+.ath{cursor:pointer;padding:12px;text-align:left;color:var(--ink);font:inherit}
+.ath h3{font-size:22px;margin-top:10px}
+.ath .tm{color:var(--mut);font-size:14px}
+.badge{display:inline-block;margin-top:8px;font-size:12px;font-weight:700;background:#fbf1cf;color:#7a5d12;padding:4px 10px;border-radius:999px}
+/* voto */
+.group{margin-top:22px}
+.group h3{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.group h3 span{font:600 14px Inter,sans-serif;color:var(--mut)}
+.opts{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));margin-top:10px}
+.opt{display:flex;gap:12px;align-items:center;padding:10px;border-radius:14px;background:#fff;border:2px solid var(--line);cursor:pointer;color:var(--ink);font:inherit;text-align:left;min-height:64px}
+.opt .mini{width:48px;height:48px;border-radius:10px;flex:none;display:grid;place-items:center;font:20px Anton,sans-serif;color:#fff}
+.opt.sel{border-color:var(--g);background:#eef3e3;box-shadow:inset 0 0 0 1px var(--g)}
+.opt small{display:block;color:var(--mut)}
+.login{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+.done{text-align:center;padding:32px 20px}
+.done .big{font-size:clamp(36px,6vw,56px)}
+/* ranking */
+.rk{display:grid;gap:10px;margin-top:10px}
+.rr{display:grid;grid-template-columns:2em minmax(0,1fr) 4.5em;gap:12px;align-items:center}
+.rr .pl{font:22px Anton,sans-serif;color:var(--mut)}
+.rr.first .pl{color:#8a6a14}
+.bar{height:10px;border-radius:5px;background:#e6ecd9;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--g)}.rr.first .bar i{background:linear-gradient(90deg,var(--g),var(--gold))}
+.rr .n{text-align:right;font:24px Anton,sans-serif;white-space:nowrap}
+.rr small{color:var(--mut);font-size:13px}
+/* form */
+form{max-width:640px;display:grid;gap:16px;margin-top:20px}
+label{font-weight:600;display:grid;gap:6px}
+label em{font-style:normal;color:var(--g2)}
+input,select,textarea{font:16px Inter,sans-serif;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);min-height:48px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-weight:500}
+.chk input{min-height:auto;width:22px;height:22px;flex:none;margin-top:2px}
+fieldset{border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:14px}
+legend{font:20px Anton,sans-serif;padding:0 8px;color:var(--g2)}
+.hint{font-size:13px;color:var(--mut);font-weight:400}
+/* modal */
+dialog{border:0;border-radius:22px;padding:0;max-width:520px;width:calc(100% - 32px);background:#fff;color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.4)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.mh{padding:22px;color:#fff;background:radial-gradient(ellipse at 50% 0%,#94aa5f,var(--g))}.mh .hint{color:#eef3e3}
+.mb{padding:20px 22px 24px;display:grid;gap:12px}
+.mb dt{font-size:13px;color:var(--mut)}
+.mb dd{margin:0 0 6px}
+footer{text-align:center;color:#fff;font-size:14px;padding:32px 16px 48px;background:var(--g)}footer a{color:#fff}
+footer img{width:120px}
+.reg{max-width:760px}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.toc a{color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+.reg section{padding:22px 0;border-bottom:1px solid var(--line)}
+.reg h3{font-size:26px;color:var(--g2);margin-bottom:8px}
+.reg ol{padding-left:1.3em;margin:0;display:grid;gap:8px}
+.reg li::marker{color:var(--g);font-weight:700}
+.faq{display:grid;gap:10px;margin-top:20px}.faq details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 18px}.faq summary{cursor:pointer;font-weight:700;padding:16px 0;min-height:44px}.faq details[open] summary{color:var(--g)}.faq p{margin:0 0 16px;color:var(--mut)}
+.spons{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));margin:24px 0}.slot{aspect-ratio:3/2;border:2px dashed var(--line);border-radius:14px;display:grid;place-items:center;color:var(--mut);font-weight:600;font-size:14px;background:var(--card)}
+.sug{display:inline-block;font-size:12px;font-weight:700;background:#fbf1cf;color:#7a5d12;padding:2px 8px;border-radius:999px;margin-left:4px}
+[hidden]{display:none!important}
+.view{display:none}.view.on{display:block}
+@media(max-width:600px){.tl li{grid-template-columns:1fr;gap:2px}}
+</style>
+</head>
+<body>
+<div class="preview" id="demoBar" hidden>Modo demonstração · atletas, fotos e votos são de exemplo e nada é salvo</div>
+
+<header class="stage">
+  <div class="rays"></div>
+  <h1 class="ttl"><img class="logo" src="logo-branca.png" alt="Prêmio Winner's Melhores do Ano 2026"></h1>
+  <p class="sub">6 troféus, um por posição. Voto 100% popular. Inscrição gratuita. O vôlei amador masculino escolhe os melhores do ano.</p>
+  <div class="ctas" id="heroCtas"></div>
+</header>
+
+<nav><div class="row" id="nav"></div></nav>
+
+<main>
+<!-- INÍCIO -->
+<section class="view" id="v-inicio">
+  <div class="band"><div class="wrap">
+    <img class="trophy" src="trofeu.png" alt="Troféu: estrela dourada sobre base verde com a logo Winner's e a posição gravadas">
+    <h2 style="text-align:center;margin-top:18px">Os 6 troféus</h2>
+    <div class="grid" style="margin-top:20px" id="posGrid"></div>
+  </div></div>
+  <div class="band green"><div class="wrap">
+    <h2>Como funciona</h2>
+    <p class="lead">Quem foi MVP, destaque de partida ou seleção dos melhores em campeonato amador oficial de 2026 se inscreve. Cada posição tem até 16 atletas, divididos em grupos de 4. O 1º de cada grupo vai pra final. <a href="#regulamento">Leia o regulamento completo</a>.</p>
+    <div class="formula">Nota = (% na enquete do Instagram + % no site) ÷ 2</div>
+    <p class="lead">A enquete acontece nos stories do <a href="https://www.instagram.com/winnersvolei/">@winnersvolei</a>. Vote nos dois: cada um vale metade.</p>
+    <ol class="tl" id="timeline"></ol>
+  </div></div>
+  <div class="band" id="apoio"><div class="wrap" style="text-align:center">
+    <h2>Empresas apoiadoras</h2>
+    <p class="lead" style="margin-inline:auto">O Prêmio Winner's Melhores do Ano é feito com quem acredita no vôlei amador. Os apoiadores ajudam a fazer o prêmio acontecer e a levar os troféus até os vencedores.</p>
+    <div class="spons"><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div></div>
+    <div class="ctas"><a class="btn pri" href="https://www.instagram.com/winnersvolei/">Quero ser apoiador</a></div>
+    <p class="hint">Chame no direct do @winnersvolei. Sua marca aparece no site, nas artes do prêmio e nos posts dos vencedores.</p>
+  </div></div>
+</section>
+
+<!-- ATLETAS -->
+<section class="view" id="v-atletas"><div class="band"><div class="wrap">
+  <h2>Conheça os atletas</h2>
+  <p class="lead">Toque no atleta pra ver a história dele e a conquista de 2026 que o trouxe até aqui.</p>
+  <div class="tabs" id="tabsA"></div>
+  <div class="grid" id="athGrid"></div>
+</div></div></section>
+
+<!-- VOTAR -->
+<section class="view" id="v-votar"><div class="band"><div class="wrap">
+  <h2>Votação</h2>
+  <p class="lead">Escolha 1 atleta em cada grupo aberto. É um voto por conta Google em cada grupo, e não dá pra trocar depois. Vote também na enquete dos stories do @winnersvolei: cada canal vale metade da nota.</p>
+  <div id="iab"></div>
+  <div class="card login" id="loginBox"></div>
+  <div class="tabs" id="tabsV"></div>
+  <div id="voteArea"></div>
+</div></div></section>
+
+<!-- RANKING -->
+<section class="view" id="v-ranking"><div class="band"><div class="wrap">
+  <h2>Resultados</h2>
+  <p class="lead">Nota = (% na enquete do Instagram + % no site) ÷ 2. Cada grupo aparece aqui quando a votação dele fecha e o resultado é apurado.</p>
+  <div class="tabs" id="tabsR"></div>
+  <div id="rankArea"></div>
+</div></div></section>
+
+<!-- INSCRIÇÃO -->
+<section class="view" id="v-inscricao"><div class="band"><div class="wrap">
+  <h2>Inscrição</h2>
+  <p class="lead">Inscrição gratuita, até 17/12, 23h59. Não podem participar atletas federados nem quem jogou liga profissional em 2026. Limite de 16 por posição, por ordem de inscrição completa. Vale só conquista de 2026, em campeonato amador oficial de vôlei de quadra masculino, do sub-18 em diante.</p>
+  <div class="card login" id="inscLogin"></div>
+  <div id="inscStatus"></div>
+  <form id="fInsc">
+    <fieldset><legend>Atleta</legend>
+      <label>Você está se inscrevendo ou indicando alguém? <em>*</em><select required name="quem"><option value="">Escolha</option><option>Eu mesmo</option><option>Estou indicando</option></select></label>
+      <label>Nome do atleta (como aparece no time) <em>*</em><input required name="nome" maxlength="60"></label>
+      <label>@ do Instagram (perfil aberto) <em>*</em><input required name="ig" maxlength="40" placeholder="@seuperfil"></label>
+      <label>Posição em que concorre <em>*</em><select required name="pos" id="selPos"></select></label>
+      <label>Time em que joga <em>*</em><input required name="time" maxlength="60"></label>
+      <label>Data de nascimento <em>*</em><input required type="date" name="nasc" id="nasc"></label>
+      <label>Categoria em que conquistou <em>*</em><select required name="cat"><option value="">Escolha</option><option>Sub-18</option><option>Sub-19</option><option>Sub-21</option><option>Adulto</option><option>Master</option></select></label>
+      <label id="autWrap" hidden>Autorização do responsável (menor de 18) <em>*</em><input type="file" accept="image/*" name="aut" id="aut"><span class="hint">Foto da autorização assinada, com nome e CPF do responsável.</span></label>
+      <label>WhatsApp pra contato <em>*</em><input required name="zap" inputmode="tel" maxlength="20"></label>
+    </fieldset>
+    <fieldset><legend>Conquista de 2026</legend>
+      <label>O que conquistou <em>*</em><select required name="conq"><option value="">Escolha</option><option>MVP</option><option>Destaque de partida</option><option>Seleção dos melhores</option><option>Técnico: campeão</option><option>Técnico: vice</option><option>Técnico: 3º lugar</option></select></label>
+      <label>Em qual campeonato <em>*</em><input required name="camp" maxlength="80"></label>
+      <label>Print da arte oficial <em>*</em><input required type="file" accept="image/*" name="prova"><span class="hint">Precisa mostrar o nome ou a foto do atleta, o campeonato, o prêmio e que foi em 2026.</span></label>
+      <label>Link da publicação oficial<input name="provaLink" type="url" maxlength="300" placeholder="https://instagram.com/p/..."></label>
+    </fieldset>
+    <fieldset><legend>Conheça o atleta</legend>
+      <label>Foto em quadra <em>*</em><input required type="file" accept="image/*" name="foto"></label>
+      <label>Crédito da foto<input name="cred" maxlength="40" placeholder="@fotografo"></label>
+      <label>Desde quando joga vôlei <em>*</em><input required name="desde" inputmode="numeric" maxlength="4" placeholder="2015"></label>
+      <label>História no vôlei em até 3 linhas <em>*</em><textarea required name="hist" maxlength="250" rows="3"></textarea><span class="hint" id="cnt">0/250</span></label>
+      <label>Conquista de 2026 que mais te orgulha <em>*</em><input required name="orgulho" maxlength="100"></label>
+      <label>Apelido ou curiosidade<input name="curio" maxlength="100"></label>
+    </fieldset>
+    <label class="chk"><input type="checkbox" required> Sigo o @winnersvolei e compartilhei o anúncio nos stories marcando o perfil.</label>
+    <label class="chk"><input type="checkbox" required> O atleta não é federado e não jogou liga profissional em 2026.</label>
+    <label class="chk"><input type="checkbox" required> <span>Li e aceito o <a href="#regulamento">regulamento</a> do prêmio, inclusive o uso de imagem.</span></label>
+    <button class="btn pri" type="submit" id="fBtn">Enviar inscrição</button>
+    <p class="hint" id="fMsg" aria-live="polite"></p>
+  </form>
+</div></div></section>
+
+<!-- ADMIN -->
+<section class="view" id="v-admin"><div class="band"><div class="wrap">
+  <h2>Painel do organizador</h2>
+  <div id="admArea"><p class="lead">Entre com o Gmail de administrador pra ver o painel.</p></div>
+</div></div></section>
+<!-- REGULAMENTO -->
+<section class="view" id="v-regulamento"><div class="band"><div class="wrap reg">
+  <h2>Regulamento</h2>
+  <p class="lead">Prêmio Winner's Melhores do Ano 2026. Ao se inscrever ou votar, você declara que leu e aceita estas regras. Itens marcados "a confirmar" estão em aprovação pela organização e serão fechados antes de 10/12.</p>
+  <div class="toc">
+    <a href="#r-premio">O prêmio</a><a href="#r-quem">Quem pode</a><a href="#r-prova">Comprovação</a><a href="#r-insc">Inscrição</a><a href="#r-vagas">Vagas e grupos</a><a href="#r-voto">Votação</a><a href="#r-nota">Nota e desempate</a><a href="#r-fraude">Fraude</a><a href="#r-contest">Contestação</a><a href="#r-crono">Cronograma</a><a href="#r-premiacao">Premiação</a><a href="#r-imagem">Imagem e dados</a><a href="#r-geral">Disposições gerais</a>
+  </div>
+  <section id="r-premio"><h3>1. O prêmio</h3><ol>
+    <li>O Prêmio Winner's Melhores do Ano é realizado pelo @winnersvolei ("organização") e reconhece os melhores atletas e técnicos do vôlei amador masculino em 2026.</li>
+    <li>São 6 troféus, um por posição: Melhor Ponteiro, Melhor Oposto, Melhor Central, Melhor Levantador, Melhor Líbero e Melhor Técnico.</li>
+    <li>O prêmio é aberto a atletas de qualquer time. Atletas e técnico do Winner's podem concorrer nas mesmas condições de todos, sem nenhuma vantagem.</li>
+    <li>O resultado é 100% popular, sem júri. A organização não escolhe vencedores: só confere inscrições, apura os votos e aplica este regulamento.</li>
+  </ol></section>
+  <section id="r-quem"><h3>2. Quem pode concorrer</h3><ol>
+    <li>Atletas de vôlei de quadra masculino de todas as categorias a partir do sub-18 (sub-18, sub-19, sub-21, adulto, master e demais acima). Vôlei de praia, de areia e misto não participam.</li>
+    <li>Menores de 18 anos só participam com autorização do pai, mãe ou responsável legal, enviada na inscrição. Sem ela, a inscrição não é aprovada.</li>
+    <li>O atleta precisa ter recebido, em 2026, ao menos um destes reconhecimentos individuais em campeonato amador oficial: MVP (melhor jogador), destaque de partida ou seleção dos melhores do campeonato.</li>
+    <li>Campeonato amador oficial é aquele que tem organizador identificado, tabela ou regulamento público e premiação individual divulgada pelo próprio organizador. Amistosos, festivais sem premiação, jogos-treino e jogos internos não contam.</li>
+    <li>Técnico: precisa ter sido campeão, vice ou 3º colocado, como técnico da equipe, em campeonato amador oficial de 2026.</li>
+    <li>Vale o reconhecimento recebido entre 1º/01/2026 e 17/12/2026.</li>
+    <li>Cada pessoa concorre em uma única posição: a posição em que recebeu o reconhecimento. Se recebeu em mais de uma, escolhe uma.</li>
+    <li>Não podem participar atletas federados (registrados em federação estadual ou na CBV) em 2026, nem quem jogou qualquer liga profissional em 2026 (por exemplo, Superliga A, B ou C), em qualquer momento do ano.</li>
+  </ol></section>
+  <section id="r-prova"><h3>3. Comprovação</h3><ol>
+    <li>Toda inscrição precisa de comprovação: print ou link da publicação oficial do organizador do campeonato (arte, post, súmula ou resultado).</li>
+    <li>A comprovação precisa mostrar, de forma legível, o nome ou a foto do atleta, o nome do campeonato, o reconhecimento recebido e que foi em 2026 (pela própria arte ou pela data da publicação).</li>
+    <li>Prints de conversa, artes feitas pelo próprio time sem publicação do organizador e declarações sem publicação não valem.</li>
+    <li>A organização pode confirmar a informação com o organizador do campeonato. Se faltar algo, o inscrito tem 48 horas, contadas do aviso por WhatsApp, para completar. Sem resposta no prazo, a inscrição é recusada e a vaga passa para o próximo da fila.</li>
+    <li>Se for provado que a comprovação era falsa ou adulterada, o participante é desclassificado em qualquer fase, inclusive depois de premiado, e devolve o troféu.</li>
+  </ol></section>
+  <section id="r-insc"><h3>4. Inscrição</h3><ol>
+    <li>A inscrição é gratuita.</li>
+    <li>As inscrições vão de 10/12/2026, 12h, a 17/12/2026, 23h59 (horário de Brasília), só pelo formulário deste site. Inscrições por direct, WhatsApp ou comentário não valem.</li>
+    <li>O próprio atleta pode se inscrever ou alguém pode indicá-lo. Na indicação, o atleta é avisado e precisa confirmar que aceita participar em até 48 horas.</li>
+    <li>A inscrição só é considerada completa com todos os campos obrigatórios e a comprovação. Para a fila, vale a hora do envio da inscrição completa.</li>
+    <li>O participante precisa ter perfil aberto no Instagram, seguir o @winnersvolei e compartilhar o post de anúncio nos stories marcando o perfil. Quem deixar de seguir ou fechar o perfil durante o prêmio pode ser desclassificado.</li>
+    <li>Cada pessoa tem uma só inscrição. Se houver duas, vale a primeira completa.</li>
+    <li>Também são pedidos foto em quadra, time atual, desde quando joga, uma história curta (até 250 caracteres) e a conquista de 2026 de que mais se orgulha, para o "Conheça o atleta". A organização pode corrigir erros de digitação e encurtar textos, sem mudar o sentido.</li>
+  </ol></section>
+  <section id="r-vagas"><h3>5. Vagas e grupos</h3><ol>
+    <li>Cada posição tem no máximo 16 participantes: os 16 primeiros com inscrição completa e aprovada, pela ordem de envio. Os seguintes ficam numa fila de espera, que só anda se alguém for recusado ou desistir até 18/12.</li>
+    <li>A lista de participantes e os grupos saem em 18/12, no site e no @winnersvolei.</li>
+    <li>Os grupos têm 4 participantes, definidos por sorteio gravado e publicado nos stories. Atletas do mesmo time ficam em grupos diferentes sempre que possível.</li>
+    <li>Se o número de inscritos não fechar grupos de 4, os grupos podem ter 3. Nenhum grupo tem menos de 3.</li>
+    <li>De 2 a 4 inscritos numa posição: não há peneira e todos vão direto para a final. Com 1 inscrito ou nenhum, o troféu daquela posição não é entregue em 2026. <span class="sug">a confirmar</span></li>
+    <li>Se a peneira deixar mais de 4 classificados numa posição, há uma segunda peneira (28/12 a 30/12) para chegar a 4 finalistas.</li>
+  </ol></section>
+  <section id="r-voto"><h3>6. Votação</h3><ol>
+    <li>A votação acontece em dois canais com o mesmo peso: a enquete nos stories do @winnersvolei e a votação neste site.</li>
+    <li>Enquete: cada perfil do Instagram vota uma vez por enquete, como o próprio Instagram limita.</li>
+    <li>Site: cada conta Google vota uma vez por grupo. O voto não pode ser trocado depois de confirmado. A conta serve só para impedir voto repetido e nunca é divulgada.</li>
+    <li>Em cada grupo, a enquete e a votação no site abrem e fecham nos mesmos horários e ficam abertas por 24 horas. Votos fora desse horário não contam.</li>
+    <li>Peneira: 19/12 a 23/12, e o 1º de cada grupo vai para a final. Final: 04/01 a 07/01/2027.</li>
+    <li>Se um dos canais sair do ar, ou a enquete for apagada por erro do Instagram antes de fechar, aquele grupo vota de novo nos dois canais, por mais 24 horas, e os votos anteriores são descartados.</li>
+    <li>Pedir voto, repostar, divulgar e fazer campanha é permitido e incentivado.</li>
+  </ol></section>
+  <section id="r-nota"><h3>7. Cálculo da nota e desempate</h3><ol>
+    <li>Nota do atleta = (% de votos na enquete do Instagram + % de votos no site) ÷ 2, com uma casa decimal.</li>
+    <li>Exemplo: 40% na enquete e 60% no site dão nota 50,0%.</li>
+    <li>Vence o grupo, ou a final, quem tiver a maior nota.</li>
+    <li>Desempate, nesta ordem: maior % na enquete do Instagram; maior número total de votos (enquete + site); nova enquete de 12 horas só entre os empatados.</li>
+    <li>Ao fim de cada fase, a organização publica no site o resultado de cada grupo, com os percentuais dos dois canais, e guarda os prints das enquetes por 90 dias para conferência.</li>
+  </ol></section>
+  <section id="r-fraude"><h3>8. Fraude e desclassificação</h3><ol>
+    <li>São proibidos: compra ou troca de votos por dinheiro ou prêmio, robôs, contas falsas ou criadas só para votar, e qualquer ferramenta que vote em massa.</li>
+    <li>A organização pode anular votos com sinal claro de fraude (por exemplo, muitas contas novas votando no mesmo minuto). O participante é informado dos votos anulados e do motivo.</li>
+    <li>Se a fraude mudar o resultado do grupo, o participante beneficiado é desclassificado, tenha ou não participado dela. Se não mudar, só os votos irregulares são anulados.</li>
+    <li>Também desclassificam: comprovação falsa e ofensa, discriminação ou ataque a outros participantes ou à organização, em qualquer rede, durante o prêmio.</li>
+    <li>Em caso de desclassificação, a vaga fica com o próximo colocado do mesmo grupo.</li>
+  </ol></section>
+  <section id="r-contest"><h3>9. Contestação</h3><ol>
+    <li>Qualquer participante pode contestar uma inscrição, um voto ou um resultado em até 24 horas depois da divulgação daquele item.</li>
+    <li>A contestação é feita só por direct do @winnersvolei, com o motivo e as provas (prints, links). Contestação sem prova não é analisada.</li>
+    <li>A organização responde em até 48 horas e publica a decisão quando ela mudar um resultado.</li>
+    <li>Passado o prazo de 24 horas sem contestação, o resultado daquele item fica definitivo.</li>
+    <li>Se a contestação envolver o Winner's ou um atleta do Winner's, a decisão é tomada com pelo menos uma pessoa de fora do time, como o organizador de um campeonato parceiro. <span class="sug">a confirmar</span></li>
+  </ol></section>
+  <section id="r-crono"><h3>10. Cronograma</h3><ol>
+    <li>10/12, 12h: anúncio e abertura das inscrições.</li>
+    <li>17/12, 23h59: fim das inscrições.</li>
+    <li>18/12: participantes e grupos divulgados.</li>
+    <li>19/12 a 23/12: peneira (pausa no Natal; peneira 2 de 28/12 a 30/12, se necessária).</li>
+    <li>04/01 a 07/01/2027: final.</li>
+    <li>11/01 a 16/01/2027: um vencedor revelado por dia, às 18h, no @winnersvolei.</li>
+    <li>A organização pode mudar datas por motivo de força maior, avisando no site e no Instagram com pelo menos 24 horas de antecedência. As regras de votação não mudam depois de abertas as inscrições.</li>
+  </ol></section>
+  <section id="r-premiacao"><h3>11. Premiação</h3><ol>
+    <li>Cada vencedor recebe o troféu do Prêmio Winner's Melhores do Ano 2026 da sua posição. Não há prêmio em dinheiro.</li>
+    <li>O troféu é entregue gratuitamente a cada vencedor, sem nenhum custo para ele.</li>
+    <li>A forma de entrega (Correios, entrega em mãos ou retirada) é combinada pela organização com cada vencedor.</li>
+    <li>Depois de anunciado, o vencedor tem 7 dias para responder ao contato da organização pelo direct do @winnersvolei. Para menores de 18, quem combina é o responsável.</li>
+    <li>Se o vencedor não responder em 30 dias do anúncio, mesmo depois de um segundo aviso, o título continua dele, mas a organização deixa de ser obrigada a entregar o troféu.</li>
+    <li>Finalistas e vencedores são divulgados em posts em parceria (collab) com os próprios atletas.</li>
+  </ol></section>
+  <section id="r-imagem"><h3>12. Uso de imagem e dados</h3><ol>
+    <li>Ao se inscrever, o participante autoriza, sem custo, o uso do nome, @, foto e informações enviadas nas divulgações do prêmio, nas redes da organização, inclusive nas edições seguintes.</li>
+    <li>Para menores de 18 anos, a autorização de uso de imagem e de dados é dada pelo responsável legal, na autorização enviada na inscrição.</li>
+    <li>O participante declara ter direito de uso da foto enviada. O crédito do fotógrafo é publicado sempre que informado.</li>
+    <li>WhatsApp, e-mail e contas usadas para votar servem só para organizar o prêmio, não são divulgados nem repassados e são apagados até 90 dias depois do fim do prêmio, conforme a LGPD.</li>
+    <li>O participante pode pedir a retirada da inscrição até 18/12. Depois disso, os posts já publicados continuam no ar.</li>
+  </ol></section>
+  <section id="r-geral"><h3>13. Disposições gerais</h3><ol>
+    <li>O prêmio conta com o apoio de empresas parceiras, que aparecem no site e nas divulgações. Os apoiadores não interferem na votação nem no resultado.</li>
+    <li>O prêmio não tem relação com o Instagram, a Meta ou o Google, usados só como ferramentas.</li>
+    <li>A inscrição e o voto são gratuitos. A organização nunca cobra taxa de inscrição, e qualquer cobrança em nome do prêmio deve ser denunciada no direct do @winnersvolei.</li>
+    <li>Casos não previstos são decididos pela organização, que publica a decisão.</li>
+    <li>Dúvidas: veja as <a href="#duvidas">dúvidas frequentes</a> ou chame no direct do <a href="https://www.instagram.com/winnersvolei/">@winnersvolei</a>.</li>
+  </ol></section>
+</div></div></section>
+<!-- DUVIDAS -->
+<section class="view" id="v-duvidas"><div class="band"><div class="wrap reg">
+  <h2>Dúvidas frequentes</h2>
+  <p class="lead">Não achou sua resposta? Veja o <a href="#regulamento">regulamento</a> ou chame no direct do <a href="https://www.instagram.com/winnersvolei/">@winnersvolei</a>.</p>
+  <div class="faq"><details><summary>A inscrição é paga?</summary><p>Não. A inscrição e o voto são 100% gratuitos.</p></details><details><summary>Quem pode se inscrever?</summary><p>Atletas de vôlei de quadra masculino de qualquer categoria do sub-18 em diante, que foram MVP, destaque de partida ou seleção dos melhores em campeonato amador oficial em 2026. Técnicos: campeão, vice ou 3º lugar em 2026.</p></details><details><summary>Tenho menos de 18 anos. Posso participar?</summary><p>Pode, se jogar do sub-18 em diante. Na inscrição, o seu responsável precisa enviar a autorização (nome, CPF e assinatura).</p></details><details><summary>Atleta federado ou de liga profissional pode participar?</summary><p>Não. Quem foi federado em 2026 ou jogou qualquer liga profissional em 2026 (como a Superliga) não participa. O prêmio é só do vôlei amador.</p></details><details><summary>Preciso ser do Winner's?</summary><p>Não. O prêmio é aberto a atletas de qualquer time, e quem é do Winner's concorre nas mesmas condições.</p></details><details><summary>O que conta como campeonato oficial?</summary><p>Campeonato com organizador identificado, tabela ou regulamento público e premiação individual divulgada pelo organizador. Amistoso, festival sem premiação e jogo interno não contam.</p></details><details><summary>Fui destaque em 2025. Vale?</summary><p>Não. Só contam conquistas de 2026.</p></details><details><summary>Que comprovação eu mando?</summary><p>Print ou link da arte ou post oficial do organizador, mostrando seu nome ou foto, o campeonato, o reconhecimento e que foi em 2026.</p></details><details><summary>Posso indicar um amigo?</summary><p>Pode. Ele vai ser avisado e precisa confirmar que aceita participar em até 48 horas.</p></details><details><summary>Joguei em duas posições. Em qual me inscrevo?</summary><p>Na posição em que recebeu o reconhecimento. Se recebeu em mais de uma, escolha uma: cada pessoa concorre em uma posição só.</p></details><details><summary>E se a minha posição já tiver 16 inscritos?</summary><p>Você entra na fila de espera. Se algum inscrito for recusado ou desistir até 18/12, a vaga passa para o próximo da fila.</p></details><details><summary>Por que preciso seguir o @winnersvolei e compartilhar o anúncio?</summary><p>É o que mantém o prêmio de graça e crescendo. E é lá que acontece metade da votação.</p></details><details><summary>Como eu voto?</summary><p>Em dois lugares: na enquete dos stories do @winnersvolei e aqui no site. Cada um vale metade da nota, então vote nos dois.</p></details><details><summary>Por que o site pede login do Google?</summary><p>Só pra garantir um voto por pessoa. Seu e-mail não aparece em lugar nenhum e é apagado depois do prêmio.</p></details><details><summary>Posso mudar meu voto?</summary><p>Não. Depois de confirmado, o voto no site fica valendo. Na enquete, vale o que o Instagram permitir.</p></details><details><summary>Como a nota é calculada?</summary><p>Nota = (% na enquete + % no site) ÷ 2. Quem tem 40% na enquete e 60% no site fica com 50%.</p></details><details><summary>E se der empate?</summary><p>Desempata quem tiver mais % na enquete. Persistindo, quem tiver mais votos somados. Se ainda empatar, sai uma nova enquete de 12 horas só entre os empatados.</p></details><details><summary>Posso pedir voto pros amigos?</summary><p>Pode e deve. Repostar, divulgar e fazer campanha é liberado. Só é proibido comprar voto, usar robô ou conta falsa.</p></details><details><summary>Acho que houve fraude. O que faço?</summary><p>Mande direct pro @winnersvolei em até 24 horas depois da divulgação do resultado, com prints ou links. A resposta sai em até 48 horas.</p></details><details><summary>Quando sai o resultado?</summary><p>Um vencedor por dia, de 11 a 16 de janeiro de 2027, às 18h, no @winnersvolei.</p></details><details><summary>Como recebo o troféu?</summary><p>A entrega é gratuita. A organização combina com cada vencedor a melhor forma de entrega. Depois do anúncio, é só responder o direct do @winnersvolei em até 7 dias.</p></details><details><summary>Pago alguma coisa pelo troféu ou pela entrega?</summary><p>Não. O troféu e a entrega são gratuitos.</p></details><details><summary>Minha empresa pode apoiar o prêmio?</summary><p>Pode! Chame no direct do @winnersvolei. A marca aparece no site, nas artes e nos posts dos vencedores. Apoiador não interfere na votação.</p></details><details><summary>Tem prêmio em dinheiro?</summary><p>Não. O prêmio é o troféu e o reconhecimento da comunidade do vôlei.</p></details></div>
+</div></div></section>
+</main>
+
+<dialog id="dlg"></dialog>
+
+<footer>
+  <img src="logo-branca.png" alt=""><p>Prêmio Winner's Melhores do Ano é uma realização do <a href="https://www.instagram.com/winnersvolei/">@winnersvolei</a>, aberto a todos os times. <a href="#inicio" onclick="setTimeout(()=>document.getElementById('apoio').scrollIntoView(),50)">Seja apoiador</a>.</p>
+</footer>
+
+<script src="config.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+rules_version = '2';
+// Prêmio Winner's Melhores do Ano · regras do banco (colar em Firestore Database > Regras > Publicar)
+// Admin: contatodehleao@gmail.com (pra trocar ou incluir outro, edite a lista em admin()).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function admin() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.email in ['contatodehleao@gmail.com'];
+    }
+    function logado() { return request.auth != null; }
+    function grupo(g) { return get(/databases/$(database)/documents/grupos/$(g)).data; }
+
+    match /config/{id}   { allow read: if true; allow write: if admin(); }
+    match /atletas/{id}  { allow read: if true; allow write: if admin(); }
+    match /grupos/{id}   { allow read: if true; allow write: if admin(); }
+
+    // 1 voto por conta Google em cada grupo: o id do voto é grupo_uid e não pode ser alterado nem apagado
+    match /votos/{vid} {
+      allow read: if admin() || (logado() && resource.data.uid == request.auth.uid);
+      allow create: if logado()
+        && request.resource.data.keys().hasOnly(['g', 'a', 'uid', 't'])
+        && request.resource.data.uid == request.auth.uid
+        && vid == request.resource.data.g + '_' + request.auth.uid
+        && request.resource.data.t == request.time
+        && grupo(request.resource.data.g).aberto == true
+        && request.resource.data.a in grupo(request.resource.data.g).atletas;
+      allow update: if false;
+      allow delete: if admin();
+    }
+
+    // 1 inscrição por conta Google, só com inscrições abertas; dados pessoais só o dono e o admin veem
+    match /inscricoes/{uid} {
+      allow read: if admin() || (logado() && request.auth.uid == uid);
+      allow create: if logado() && request.auth.uid == uid
+        && request.resource.data.status == 'pendente'
+        && request.resource.data.t == request.time
+        && get(/databases/$(database)/documents/config/premio).data.inscricoes == true;
+      allow update, delete: if admin();
+    }
+  }
+}
