@@ -75,11 +75,15 @@ h3{font-size:20px}
 /* hero */
 .hero h1{font-size:clamp(34px,8.5vw,64px)}
 .hero h1 em{font-style:normal;color:var(--g)}
-.stage{margin-top:40px;border-radius:20px;overflow:hidden;background:linear-gradient(160deg,#93a962 0%,var(--g) 45%,var(--g3) 100%);display:grid;grid-template-columns:minmax(0,1fr);position:relative}
-.stage img{width:min(380px,78%);margin:26px auto 0;display:block;filter:drop-shadow(0 18px 24px rgba(0,0,0,.25))}
-.stage .cap{background:var(--g3);color:#fff;padding:18px 22px}
-.stage .cap b{display:block;font-weight:900;text-transform:uppercase;font-size:20px;line-height:1.15}
-.stage .cap span{font-size:14px;font-weight:600;text-transform:uppercase;opacity:.85}
+.stage{margin-top:40px;border-radius:20px;overflow:hidden;position:relative;background:#e9ebe4}
+.slides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:smooth}
+.slides::-webkit-scrollbar{display:none}
+.slides img{flex:0 0 100%;width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;scroll-snap-align:center;display:block}
+.dots{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center;gap:4px}
+.dots button{width:28px;height:28px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
+.dots button::before{content:"";width:9px;height:9px;border-radius:50%;background:rgba(75,90,43,.35);transition:background .2s,width .2s}
+.dots button.on::before{background:var(--g3);width:22px;border-radius:5px}
+@media(min-width:900px){.stage{max-width:620px}}
 /* troféus */
 .grid{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:30px}
 @media(min-width:760px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -219,7 +223,7 @@ footer a{color:#fff}
     <h1>Prêmio Winner's<br><em>Melhores do Ano 2026</em></h1>
     <p class="lead">Seis troféus, um por posição, para os destaques do vôlei amador masculino. Quem escolhe é a torcida, com voto 100% popular. Inscrição gratuita.</p>
     <div class="ctas" id="heroCtas"></div>
-    <div class="stage"><img src="trofeu.png" alt="Troféu: estrela dourada sobre base verde com a logo Winner's e a posição gravadas"><div class="cap"><b>O troféu</b><span>Estrela dourada · base verde Winner's · um por posição</span></div></div>
+    <div class="stage" id="stage"><div class="slides" id="slides"><img src="trofeu/frente.jpg" alt="Troféu de frente" loading="eager" width="900" height="900"><img src="trofeu/frente-esq.jpg" alt="Troféu de lado, pela esquerda" loading="lazy" width="900" height="900"><img src="trofeu/frente-dir.jpg" alt="Troféu de lado, pela direita" loading="lazy" width="900" height="900"><img src="trofeu/baixo.jpg" alt="Troféu de baixo" loading="lazy" width="900" height="900"><img src="trofeu/tras.jpg" alt="Troféu de trás" loading="lazy" width="900" height="900"><img src="trofeu/tras-dir.jpg" alt="Troféu de trás, pela direita" loading="lazy" width="900" height="900"></div><div class="dots" id="dots"><button aria-label="Foto 1"></button><button aria-label="Foto 2"></button><button aria-label="Foto 3"></button><button aria-label="Foto 4"></button><button aria-label="Foto 5"></button><button aria-label="Foto 6"></button></div></div>
   </div></div>
 
   <div class="sec"><div class="wrap">

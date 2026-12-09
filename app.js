@@ -367,6 +367,20 @@ async function admGrupos(el) {
   });
 }
 
+
+function carrossel() {
+  const sl = $('slides'), dots = [...$('dots').children]; if (!sl) return;
+  const n = sl.children.length; let i = 0, pausa = 0;
+  const ir = k => { i = (k + n) % n; sl.scrollTo({ left: i * sl.clientWidth, behavior: 'smooth' }); };
+  const marca = () => dots.forEach((d, k) => d.classList.toggle('on', k === i));
+  sl.addEventListener('scroll', () => { const k = Math.round(sl.scrollLeft / sl.clientWidth); if (k !== i) { i = k; } marca(); }, { passive: true });
+  dots.forEach((d, k) => d.onclick = () => { pausa = Date.now(); ir(k); });
+  ['pointerdown', 'touchstart', 'wheel'].forEach(e => sl.addEventListener(e, () => pausa = Date.now(), { passive: true }));
+  marca();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  setInterval(() => { if (document.hidden || Date.now() - pausa < 6000 || !$('v-inicio').classList.contains('on')) return; ir(i + 1); }, 3200);
+}
+
 /* ---------- início ---------- */
 (async () => {
   const ICON = '<svg class="ic" viewBox="0 0 64 64"><defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b8"/><stop offset=".5" stop-color="#e6c35c"/><stop offset="1" stop-color="#b8902f"/></linearGradient></defs><path fill="url(#gg)" stroke="#8a6a14" stroke-width="1.5" stroke-linejoin="round" d="M32 4l8 17 18 2-13 12 4 18-17-9-17 9 4-18L6 23l18-2z"/><rect x="18" y="54" width="28" height="7" rx="2" fill="#81974F"/></svg>';
@@ -374,7 +388,7 @@ async function admGrupos(el) {
   $('posGrid').innerHTML = POS.map(p => `<div class="tro">${ICON}<div class="nm"><small>Melhor</small><b>${p.n}</b></div></div>`).join('');
   const TL = [['Em breve', 'Inscrições abertas no site · até 20 por posição'], ['Depois das inscrições', 'Lista dos participantes e sorteio dos grupos'], ['1ª fase · 48h', 'Grupos de 4 na enquete dos stories · passam 2'], ['Quartas · 48h', 'Duelos 1 contra 1 na enquete · os 4 melhores vencedores avançam'], ['Final · 48h', '4 finalistas · voto no site + enquete'], ['Revelação', 'Um troféu por dia, às 18h, no @winnersvolei']];
   $('timeline').innerHTML = TL.map(([d, t]) => `<li><b>${d}</b><span>${t}</span></li>`).join('');
-  drawNav(); bindForm(); inAppWarn();
+  drawNav(); bindForm(); inAppWarn(); carrossel();
   $('burger').onclick = () => toggleMenu($('menu').hidden);
   $('ftApoio').onclick = () => setTimeout(() => $('apoio').scrollIntoView(), 60);
   try { API = window.FB_CONFIG ? await firebaseAPI(window.FB_CONFIG) : demoAPI(); }
