@@ -511,6 +511,7 @@ function hero3d() {
   $('heroCtas').innerHTML = `<a class="btn pri" href="#votar">Votar</a><a class="btn sec" href="#inscricao">Inscrever atleta</a>`;
   $('posGrid').innerHTML = POS.map(p => `<div class="tro">${ICON}<div class="nm"><small>Melhor</small><b>${p.n}</b><span class="cnt" data-pc="${p.id}"></span></div></div>`).join('');
   const TL = [['Em breve', 'Inscrições abertas no site · até 20 por posição'], ['Posição com 20 atletas', 'Começa a divulgação da data de votação daquela posição'], ['Antes da votação', 'Lista dos participantes e sorteio dos grupos'], ['1ª fase · 48h', 'Grupos de 4 na enquete dos stories · passam 2'], ['Quartas · 48h', 'Duelos 1 contra 1 na enquete · os 4 melhores vencedores avançam'], ['Final · 48h', '4 finalistas · voto no site + enquete'], ['Revelação', 'Um troféu por dia, às 18h, no @winnersvolei']];
+  window.TLdraw = () => { TL[0][0] = S.cfg.inscricoes ? 'Agora' : 'Em breve'; $('timeline').innerHTML = TL.map(([d, t]) => `<li><b>${d}</b><span>${t}</span></li>`).join(''); };
   $('timeline').innerHTML = TL.map(([d, t]) => `<li><b>${d}</b><span>${t}</span></li>`).join('');
   drawNav(); bindForm(); bindTime(); inAppWarn(); carrossel(); efeitos(); hero3d();
   $('burger').onclick = () => toggleMenu($('menu').hidden);
@@ -519,7 +520,7 @@ function hero3d() {
   catch (e) { API = demoAPI(); }
   if (API.demo) $('demoBar').hidden = false;
   try { [S.cfg, S.atletas, S.grupos] = await Promise.all([API.config(), API.atletas(), API.grupos()]); } catch (e) { console.error(e); }
-  drawA(); drawV(); drawR(); drawI(); drawStatus(); drawCont();
+  drawA(); drawV(); drawR(); drawI(); drawStatus(); drawCont(); TLdraw();
   API.onAuth(async u => {
     S.user = u; S.votos = {}; S.insc = null; S.time = undefined; A.lista = null;
     if (u) { try { (await API.meusVotos(u.uid)).forEach(v => S.votos[v.g] = v.a); } catch (e) { } }
