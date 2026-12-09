@@ -82,7 +82,7 @@ function demoAPI() {
     const fins = grp.filter(g => g.pos === p.id).flatMap(g => Object.entries(g.resultado.enquete).sort((a, b) => b[1] - a[1]).slice(0, 2).map(e => e[0]));
     grp.push({ id: p.id + '-final-A', pos: p.id, fase: 'final', nome: '', atletas: fins, aberto: true, resultado: null });
   });
-  let cb = () => { }, user = null, cfg = { inscricoes: true }; const tms = { outro: { nome: 'Tigres Vôlei', key: 'tigres-volei', ig: '@tigres', cidade: 'São Paulo', camps: 'Copa SP', respNome: 'Rafa', respFunc: 'Dono', respZap: '11 90000-0000', respIg: '@rafa', email: 'rafa@gmail.com', uid: 'outro', status: 'aprovado' } };
+  let cb = () => { }, user = null, cfg = { inscricoes: true }; const tms = { outro: { nome: 'Tigres Vôlei', key: 'tigres-volei', ig: '@tigres', cidade: 'São Paulo', respNome: 'Rafa', respFunc: 'Dono', respZap: '11 90000-0000', respIg: '@rafa', email: 'rafa@gmail.com', uid: 'outro', status: 'aprovado' } };
   const delay = v => new Promise(r => setTimeout(() => r(v), 150));
   return {
     demo: true,
@@ -319,7 +319,7 @@ function bindTime() {
   f.onsubmit = async e => {
     e.preventDefault(); const msg = $('tMsg'), btn = $('tBtn');
     if (!S.user) { toast(msg, 'Entre com a sua conta Google (botão acima).'); return; }
-    const d = {}; ['respNome', 'respFunc', 'respZap', 'respIg', 'nome', 'ig', 'cidade', 'camps'].forEach(k => d[k] = f[k].value.trim());
+    const d = {}; ['respNome', 'respFunc', 'respZap', 'respIg', 'nome', 'ig', 'cidade'].forEach(k => d[k] = f[k].value.trim());
     d.key = timeKey(d.nome); d.email = S.user.email;
     if (!d.key) { toast(msg, 'Confira o nome do time.'); return; }
     btn.disabled = true;
@@ -350,7 +350,7 @@ async function admCfg(el) {
 async function admTimes(el) {
   if (!A.times) A.times = await API.times();
   const T = A.times, n = s => T.filter(t => t.status === s).length;
-  el.innerHTML = `<p><b>${n('aprovado')} aprovados · ${n('pendente')} em análise · ${n('recusado')} recusados</b> <button class="btn sec" id="recT" style="min-height:36px;padding:0 14px">Recarregar</button></p>` + (T.length ? T.map((t, k) => `<div class="card" style="margin-top:10px"><b>${k + 1}. ${esc(t.nome)}</b> · ${esc(t.ig)} · ${esc(t.cidade)}<br><small>Campeonatos: ${esc(t.camps)}</small><br><small>Responsável: ${esc(t.respNome)} (${esc(t.respFunc)}) · ${esc(t.respIg)} · WhatsApp ${esc(t.respZap)} · ${esc(t.email)}</small>${T.some(o => o !== t && o.status !== 'recusado' && timeSolto(o.nome) && timeSolto(o.nome) === timeSolto(t.nome)) ? '<br><small style="color:#b3261e"><b>⚠ Nome parecido com outro time cadastrado.</b> Confira se não é o mesmo time.</small>' : ''}<br><span class="badge">${esc(t.status)}${t.motivo ? ': ' + esc(t.motivo) : ''}</span><div class="ctas" style="margin:8px 0 0;justify-content:flex-start">${t.status !== 'aprovado' ? `<button class="btn pri" data-tap="${esc(t.id)}">Aprovar time</button>` : ''}${t.status !== 'recusado' ? `<button class="btn sec" data-trc="${esc(t.id)}">Recusar</button>` : ''}</div></div>`).join('') : '<p class="hint">Nenhum time cadastrado ainda.</p>');
+  el.innerHTML = `<p><b>${n('aprovado')} aprovados · ${n('pendente')} em análise · ${n('recusado')} recusados</b> <button class="btn sec" id="recT" style="min-height:36px;padding:0 14px">Recarregar</button></p>` + (T.length ? T.map((t, k) => `<div class="card" style="margin-top:10px"><b>${k + 1}. ${esc(t.nome)}</b> · ${esc(t.ig)} · ${esc(t.cidade)}${t.camps ? `<br><small>Campeonatos: ${esc(t.camps)}</small>` : ''}<br><small>Responsável: ${esc(t.respNome)} (${esc(t.respFunc)}) · ${esc(t.respIg)} · WhatsApp ${esc(t.respZap)} · ${esc(t.email)}</small>${T.some(o => o !== t && o.status !== 'recusado' && timeSolto(o.nome) && timeSolto(o.nome) === timeSolto(t.nome)) ? '<br><small style="color:#b3261e"><b>⚠ Nome parecido com outro time cadastrado.</b> Confira se não é o mesmo time.</small>' : ''}<br><span class="badge">${esc(t.status)}${t.motivo ? ': ' + esc(t.motivo) : ''}</span><div class="ctas" style="margin:8px 0 0;justify-content:flex-start">${t.status !== 'aprovado' ? `<button class="btn pri" data-tap="${esc(t.id)}">Aprovar time</button>` : ''}${t.status !== 'recusado' ? `<button class="btn sec" data-trc="${esc(t.id)}">Recusar</button>` : ''}</div></div>`).join('') : '<p class="hint">Nenhum time cadastrado ainda.</p>');
   $('recT').onclick = () => { A.times = null; drawAdmin(); };
   el.querySelectorAll('[data-tap]').forEach(b => b.onclick = async () => { const t = T.find(x => x.id === b.dataset.tap); b.disabled = true; await API.setTime(t.id, { status: 'aprovado', motivo: '' }); t.status = 'aprovado'; t.motivo = ''; drawAdmin(); });
   el.querySelectorAll('[data-trc]').forEach(b => b.onclick = () => {
