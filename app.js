@@ -27,7 +27,7 @@ async function firebaseAPI(cfg) {
   const V = '11.0.2', B = `https://www.gstatic.com/firebasejs/${V}/`;
   const [{ initializeApp }, A, F] = await Promise.all([import(B + 'firebase-app.js'), import(B + 'firebase-auth.js'), import(B + 'firebase-firestore.js')]);
   const app = initializeApp(cfg), auth = A.getAuth(app), db = F.getFirestore(app);
-  const { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where, serverTimestamp, orderBy } = F;
+  const { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where, serverTimestamp, orderBy, writeBatch } = F;
   const all = async c => (await getDocs(collection(db, c))).docs.map(d => ({ id: d.id, ...d.data() }));
   return {
     demo: false,
@@ -39,8 +39,12 @@ async function firebaseAPI(cfg) {
     grupos: () => all('grupos'),
     meusVotos: async uid => (await getDocs(query(collection(db, 'votos'), where('uid', '==', uid)))).docs.map(d => d.data()),
     votar: (uid, g, a) => setDoc(doc(db, 'votos', g + '_' + uid), { g, a, uid, t: serverTimestamp() }),
-    minhaInscricao: async uid => { const s = await getDoc(doc(db, 'inscricoes', uid)); return s.exists() ? s.data() : null; },
-    inscrever: (uid, d) => setDoc(doc(db, 'inscricoes', uid), { ...d, status: 'pendente', t: serverTimestamp() }),
+    minhasInscricoes: async uid => (await getDocs(query(collection(db, 'inscricoes'), where('uid', '==', uid)))).docs.map(d => ({ id: d.id, ...d.data() })),
+    vagaUsada: async vid => { try { return (await getDoc(doc(db, 'vagas', vid))).exists(); } catch (e) { return false; } },
+    // inscrição + vaga do time na posição, juntas: se uma falhar, nenhuma é gravada
+    inscrever: (chave, d) => { const b = writeBatch(db); b.set(doc(db, 'vagas', d.vaga), { pos: d.pos, time: d.timeKey, uid: d.uid, t: serverTimestamp() }); b.set(doc(db, 'inscricoes', chave), { ...d, status: 'pendente', t: serverTimestamp() }); return b.commit(); },
+    liberarVaga: vid => deleteDoc(doc(db, 'vagas', vid)),
+    corrigirTime: async (id, d, velha) => { const b = writeBatch(db); b.update(doc(db, 'inscricoes', id), d); if (velha !== d.vaga) { b.delete(doc(db, 'vagas', velha)); b.set(doc(db, 'vagas', d.vaga), { pos: d.vaga.split('__')[0], time: d.timeKey, uid: 'admin', t: serverTimestamp() }); } return b.commit(); },
     // admin
     setConfig: d => setDoc(doc(db, 'config', 'premio'), d, { merge: true }),
     inscricoes: async () => (await getDocs(query(collection(db, 'inscricoes'), orderBy('t')))).docs.map(d => ({ id: d.id, ...d.data() })),
@@ -82,8 +86,11 @@ function demoAPI() {
     config: () => delay(cfg), atletas: () => delay(atl), grupos: () => delay(grp),
     meusVotos: uid => delay(votos.filter(v => v.uid === uid)),
     votar: async (uid, g, a) => { if (votos.some(v => v.g === g && v.uid === uid)) throw new Error('permission-denied'); votos.push({ g, a, uid }); },
-    minhaInscricao: uid => delay(insc[uid] || null),
-    inscrever: async (uid, d) => { insc[uid] = { ...d, status: 'pendente' }; },
+    minhasInscricoes: uid => delay(Object.entries(insc).filter(([, v]) => v.uid === uid).map(([id, v]) => ({ id, ...v }))),
+    vagaUsada: async vid => delay(Object.values(insc).some(v => v.vaga === vid && v.status !== 'recusado')),
+    inscrever: async (chave, d) => { if (insc[chave]) throw new Error('permission-denied'); insc[chave] = { ...d, status: 'pendente' }; },
+    liberarVaga: async () => { },
+    corrigirTime: async (id, d) => { Object.assign(insc[id], d); },
     setConfig: async d => { cfg = { ...cfg, ...d }; },
     inscricoes: () => delay(Object.entries(insc).map(([id, v]) => ({ id, ...v }))),
     setStatus: async (id, status) => { insc[id].status = status; },
@@ -228,38 +235,60 @@ async function compress(file, max, q) {
 }
 const idade = v => { const d = new Date(v + 'T12:00'), n = new Date(); let a = n.getFullYear() - d.getFullYear(); if (n < new Date(n.getFullYear(), d.getMonth(), d.getDate())) a--; return a; };
 async function drawI() {
-  $('inscLogin').innerHTML = loginHTML('1 inscrição por conta'); bindLogin($('inscLogin'));
+  $('inscLogin').innerHTML = loginHTML('Dá pra inscrever mais de um atleta'); bindLogin($('inscLogin'));
   const f = $('fInsc'), st = $('inscStatus');
   if (!S.cfg.inscricoes) { st.innerHTML = `<div class="card" style="margin-top:12px"><b>As inscrições estão fechadas.</b><p class="hint">A data de abertura sai em breve no site e no @winnersvolei.</p>${isAdmin() ? '<p class="hint"><b>Você é o organizador:</b> pra abrir, vá em <a href="#admin">Painel</a> › Configuração › Abrir inscrições.</p>' : ''}</div>`; f.hidden = true; return; }
-  if (S.user && S.insc === null) { try { S.insc = (await API.minhaInscricao(S.user.uid)) || false; } catch (e) { S.insc = false; } }
-  if (S.user && S.insc) {
-    const L = { pendente: 'Recebida, em análise pela organização.', aprovado: 'Aprovada! Você está no Prêmio.', recusado: 'Não aprovada.' };
-    st.innerHTML = `<div class="card" style="margin-top:12px"><b>Inscrição de ${esc(S.insc.nome)} · ${posN(S.insc.pos)}</b><p>${L[S.insc.status] || ''}${S.insc.motivo ? ' Motivo: ' + esc(S.insc.motivo) : ''}</p><p class="hint">Dúvidas: direct do @winnersvolei.</p></div>`;
-    f.hidden = true; return;
-  }
-  st.innerHTML = ''; f.hidden = false;
+  if (S.user && S.insc === null) { try { S.insc = await API.minhasInscricoes(S.user.uid); } catch (e) { S.insc = []; } }
+  const L = { pendente: 'Recebida, em análise pela organização.', aprovado: 'Aprovada! Está no Prêmio.', recusado: 'Não aprovada.' };
+  st.innerHTML = S.user && S.insc && S.insc.length ? `<div class="card" style="margin-top:12px"><b>Inscrições enviadas por esta conta</b>${S.insc.map(i => `<p><b>${esc(i.nome)}</b> · ${posN(i.pos)}<br>${L[i.status] || ''}${i.motivo ? ' Motivo: ' + esc(i.motivo) : ''}</p>`).join('')}<p class="hint">Quer inscrever outro atleta? É só preencher o formulário abaixo de novo. Dúvidas: botão Fale conosco.</p></div>` : '';
+  f.hidden = false;
 }
+const soDig = v => String(v || '').replace(/\D/g, '');
+function cpfOk(v) {
+  const c = soDig(v); if (c.length !== 11 || /^(\d)\1{10}$/.test(c)) return false;
+  for (const t of [9, 10]) { let s = 0; for (let i = 0; i < t; i++) s += +c[i] * (t + 1 - i); if (((s * 10) % 11) % 10 !== +c[t]) return false; }
+  return true;
+}
+// o CPF vira um código embaralhado (PBKDF2), que é o id da inscrição: o CPF nunca é salvo. A data de nascimento confere a idade.
+// Só o CPF entra na chave, pra uma data digitada diferente não permitir inscrever o mesmo atleta de novo.
+async function chaveAtleta(cpf) {
+  const enc = new TextEncoder(), k = await crypto.subtle.importKey('raw', enc.encode(soDig(cpf)), 'PBKDF2', false, ['deriveBits']);
+  const b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('premio-winners-melhores-do-ano'), iterations: 210000 }, k, 256);
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+const semAcento = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const timeKey = v => semAcento(v).replace(/[^a-z0-9]+/g, ' ').trim().replace(/ /g, '-').slice(0, 80);
+// comparação mais solta só pra alertar o admin (ignora palavras como volei, time, equipe)
+const timeSolto = v => semAcento(v).replace(/\b(volei|voleibol|volley|vb|time|equipe|clube|club|ec|fc|team)\b/g, '').replace(/[^a-z0-9]/g, '');
 function bindForm() {
   const f = $('fInsc');
   $('selPos').innerHTML = '<option value="">Escolha</option>' + POS.map(p => `<option value="${p.id}">${p.n}</option>`).join('');
   f.hist.oninput = () => $('cnt').textContent = f.hist.value.length + '/250';
+  const resp = () => { const ind = f.quem.value.startsWith('Dono'); $('respWrap').hidden = !ind; f.respNome.required = ind; f.respFunc.required = ind; };
+  f.quem.onchange = resp;
+  f.cpf.oninput = () => { const c = soDig(f.cpf.value).slice(0, 11); f.cpf.value = c.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2'); };
   $('nasc').onchange = () => { const m = $('nasc').value && idade($('nasc').value) < 18; $('autWrap').hidden = !m; $('aut').required = !!m; };
   f.onsubmit = async e => {
     e.preventDefault(); const msg = $('fMsg'), btn = $('fBtn');
     if (!S.user) { toast(msg, 'Entre com sua conta Google (botão acima) pra enviar.'); $('inscLogin').scrollIntoView({ behavior: 'smooth' }); return; }
+    if (!cpfOk(f.cpf.value)) { toast(msg, 'Confira o CPF do atleta: o número não é válido.'); f.cpf.focus(); return; }
     if (!/^\d{4}$/.test(f.desde.value)) { toast(msg, 'Em "Desde quando joga", coloque o ano com 4 números.'); return; }
     btn.disabled = true; toast(msg, 'Preparando as imagens...');
     try {
-      const d = {}; ['quem', 'nome', 'ig', 'pos', 'time', 'nasc', 'cat', 'zap', 'conq', 'camp', 'provaLink', 'cred', 'desde', 'hist', 'orgulho', 'curio'].forEach(k => d[k] = f[k].value.trim());
-      d.email = S.user.email;
+      const d = {}; ['quem', 'respNome', 'respFunc', 'nome', 'ig', 'pos', 'time', 'nasc', 'cat', 'zap', 'conq', 'camp', 'provaLink', 'cred', 'desde', 'hist', 'orgulho', 'curio'].forEach(k => d[k] = f[k].value.trim());
+      d.email = S.user.email; d.uid = S.user.uid;
+      d.timeKey = timeKey(d.time); d.vaga = d.pos + '__' + d.timeKey;
+      if (!d.timeKey) { toast(msg, 'Confira o nome do time.'); btn.disabled = false; return; }
+      if (await API.vagaUsada(d.vaga)) { toast(msg, `O time ${d.time} já tem um atleta inscrito em ${posN(d.pos)}. Cada time pode inscrever só 1 atleta por posição. Se acha que é engano, chame no Fale conosco.`); btn.disabled = false; return; }
+      const chave = await chaveAtleta(f.cpf.value);
       d.foto = await compress(f.foto.files[0], 900, .82);
       d.prova = await compress(f.prova.files[0], 1300, .75);
       d.aut = f.aut.files[0] ? await compress(f.aut.files[0], 1300, .75) : '';
       toast(msg, 'Enviando...');
-      await API.inscrever(S.user.uid, d);
-      S.insc = { ...d, status: 'pendente' }; f.reset(); drawI(); toast(msg, '');
+      await API.inscrever(chave, d);
+      S.insc = [...(S.insc || []), { ...d, status: 'pendente' }]; f.reset(); resp(); drawI(); toast(msg, '');
       $('inscStatus').scrollIntoView({ behavior: 'smooth' });
-    } catch (err) { toast(msg, String(err.message || err).includes('permission') ? 'Não foi possível enviar: as inscrições podem estar fechadas ou esta conta já tem uma inscrição.' : 'Falhou o envio. Confira a conexão e tente de novo.'); }
+    } catch (err) { toast(msg, String(err.message || err).includes('permission') ? (S.cfg.inscricoes ? 'Este atleta já foi inscrito (por este ou por outro time): cada atleta só pode ter uma inscrição. Se acha que é engano, chame no Fale conosco.' : 'As inscrições estão fechadas.') : 'Falhou o envio. Confira a conexão e tente de novo.'); }
     btn.disabled = false;
   };
 }
@@ -284,9 +313,9 @@ async function admInsc(el) {
   const L = A.lista.filter(i => i.pos === A.pos), ap = L.filter(i => i.status === 'aprovado').length;
   el.innerHTML = `<p><b>${ap}${A.pos === 'tecnico' ? '' : '/20'} aprovados</b> em ${posN(A.pos)} · ${L.length} inscrições, na ordem de envio. <button class="btn sec" id="recarr" style="min-height:36px;padding:0 14px">Recarregar</button></p>` + (L.length ? L.map((i, n) => `<div class="card" style="margin-top:10px"><div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
     ${img(i.foto) ? `<img src="${img(i.foto)}" alt="" style="width:90px;height:110px;object-fit:cover;border-radius:10px">` : ''}
-    <div style="flex:1 1 260px"><b>${n + 1}. ${esc(i.nome)}</b> · ${esc(i.ig)} · ${esc(i.time)}<br><small>${esc(i.conq)} · ${esc(i.camp)} · ${esc(i.cat)} · nasc. ${esc(i.nasc)}${i.nasc && idade(i.nasc) < 18 ? ' · <b>MENOR</b>' : ''}</small><br><small>${esc(i.quem)} · ${esc(i.email)} · WhatsApp ${esc(i.zap)}</small>${i.provaLink && /^https:\/\//.test(i.provaLink) ? `<br><small><a href="${esc(i.provaLink)}" target="_blank" rel="noopener">link da prova</a></small>` : ''}
-    <br><span class="badge">${esc(i.status)}${i.motivo ? ': ' + esc(i.motivo) : ''}</span></div>
-    <div class="ctas" style="margin:0;justify-content:flex-start"><button class="btn sec" data-ver="${esc(i.id)}">Ver prova</button>${i.status !== 'aprovado' ? `<button class="btn pri" data-ap="${esc(i.id)}" ${A.pos !== 'tecnico' && ap >= 20 ? 'disabled' : ''}>Aprovar</button>` : ''}${i.status !== 'recusado' ? `<button class="btn sec" data-rc="${esc(i.id)}">Recusar</button>` : ''}</div></div></div>`).join('') : '<p class="hint">Nenhuma inscrição nesta posição.</p>');
+    <div style="flex:1 1 260px"><b>${n + 1}. ${esc(i.nome)}</b> · ${esc(i.ig)} · ${esc(i.time)}<br><small>${esc(i.conq)} · ${esc(i.camp)} · ${esc(i.cat)} · nasc. ${esc(i.nasc)}${i.nasc && idade(i.nasc) < 18 ? ' · <b>MENOR</b>' : ''}</small><br><small>${esc(i.quem)}${i.respNome ? ': ' + esc(i.respNome) + ' (' + esc(i.respFunc) + ')' : ''} · ${esc(i.email)} · WhatsApp ${esc(i.zap)}</small>${i.provaLink && /^https:\/\//.test(i.provaLink) ? `<br><small><a href="${esc(i.provaLink)}" target="_blank" rel="noopener">link da prova</a></small>` : ''}
+    ${L.some(j => j !== i && j.status !== 'recusado' && timeSolto(j.time) && timeSolto(j.time) === timeSolto(i.time)) ? '<br><small style="color:#b3261e"><b>⚠ Parece o mesmo time de outra inscrição nesta posição.</b> Confira a grafia.</small>' : ''}<br><span class="badge">${esc(i.status)}${i.motivo ? ': ' + esc(i.motivo) : ''}</span></div>
+    <div class="ctas" style="margin:0;justify-content:flex-start"><button class="btn sec" data-ver="${esc(i.id)}">Ver prova</button>${i.status !== 'aprovado' ? `<button class="btn pri" data-ap="${esc(i.id)}" ${A.pos !== 'tecnico' && ap >= 20 ? 'disabled' : ''}>Aprovar</button>` : ''}<button class="btn sec" data-tm="${esc(i.id)}">Corrigir time</button>${i.status !== 'recusado' ? `<button class="btn sec" data-rc="${esc(i.id)}">Recusar</button>` : ''}</div></div></div>`).join('') : '<p class="hint">Nenhuma inscrição nesta posição.</p>');
   $('recarr').onclick = () => { A.lista = null; drawAdmin(); };
   el.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { const i = A.lista.find(x => x.id === b.dataset.ver), d = $('dlg'); d.innerHTML = `<div class="mb">${['prova', 'aut', 'foto'].filter(k => img(i[k])).map(k => `<b>${{ prova: 'Comprovação', aut: 'Autorização do responsável', foto: 'Foto' }[k]}</b><img src="${img(i[k])}" alt="" style="width:100%;border-radius:10px">`).join('')}<button class="btn sec" id="dClose">Fechar</button></div>`; d.showModal(); $('dClose').onclick = () => d.close(); });
   el.querySelectorAll('[data-ap]').forEach(b => b.onclick = async () => {
@@ -294,11 +323,19 @@ async function admInsc(el) {
     await API.salvarAtleta({ id: i.id, nome: i.nome, ig: i.ig, pos: i.pos, time: i.time, desde: i.desde, hist: i.hist, conq: i.conq + ' · ' + i.camp, orgulho: i.orgulho, curio: i.curio, cred: i.cred, foto: img(i.foto) ? await compress(i.foto, 380, .78) : '' });
     await API.setStatus(i.id, 'aprovado'); i.status = 'aprovado'; S.atletas = await API.atletas(); drawA(); drawAdmin();
   });
+  el.querySelectorAll('[data-tm]').forEach(b => b.onclick = () => {
+    const i = A.lista.find(x => x.id === b.dataset.tm), d = $('dlg');
+    d.innerHTML = `<div class="mb"><label>Nome do time (como deve aparecer)<input id="tmN" maxlength="60" value="${esc(i.time)}"></label><p class="hint">Use exatamente a mesma grafia das outras inscrições do mesmo time. Se o time já tiver outro atleta nesta posição, recuse uma das inscrições.</p><button class="btn pri" id="okT">Salvar</button><button class="btn sec" id="dClose">Cancelar</button></div>`; d.showModal();
+    $('dClose').onclick = () => d.close();
+    $('okT').onclick = async () => { const t = $('tmN').value.trim(), k = timeKey(t); if (!k) return; const nv = { time: t, timeKey: k, vaga: i.pos + '__' + k };
+      if (nv.vaga !== i.vaga && await API.vagaUsada(nv.vaga)) { alert('Esse time já tem um atleta inscrito nesta posição. Recuse uma das inscrições antes.'); return; }
+      try { await API.corrigirTime(i.id, nv, i.vaga); Object.assign(i, nv); if (i.status === 'aprovado') { const at = S.atletas.find(x => x.id === i.id); if (at) await API.salvarAtleta({ ...at, time: t }); S.atletas = await API.atletas(); drawA(); } d.close(); drawAdmin(); } catch (e) { alert('Não deu: ' + (e.message || e)); } };
+  });
   el.querySelectorAll('[data-rc]').forEach(b => b.onclick = () => {
     const i = A.lista.find(x => x.id === b.dataset.rc), d = $('dlg');
     d.innerHTML = `<div class="mb"><label>Motivo da recusa (o atleta vê)<input id="mot" maxlength="200"></label><button class="btn pri" id="okR">Recusar inscrição</button><button class="btn sec" id="dClose">Cancelar</button></div>`; d.showModal();
     $('dClose').onclick = () => d.close();
-    $('okR').onclick = async () => { const m = $('mot').value.trim(); await API.setStatus(i.id, 'recusado', m); if (i.status === 'aprovado') await API.apagarAtleta(i.id); i.status = 'recusado'; i.motivo = m; d.close(); S.atletas = await API.atletas(); drawA(); drawAdmin(); };
+    $('okR').onclick = async () => { const m = $('mot').value.trim(); await API.setStatus(i.id, 'recusado', m); if (i.vaga) await API.liberarVaga(i.vaga).catch(() => { }); if (i.status === 'aprovado') await API.apagarAtleta(i.id); i.status = 'recusado'; i.motivo = m; d.close(); S.atletas = await API.atletas(); drawA(); drawAdmin(); };
   });
 }
 const nomeG = g => g.fase === 'quartas' ? 'Duelo ' + g.nome : g.fase === 'final' ? 'Final' : 'Grupo ' + g.nome;
