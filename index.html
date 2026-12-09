@@ -256,7 +256,9 @@ body{background:#fff radial-gradient(60vw 60vw at 110% -10%,rgba(129,151,79,.16)
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{transition-duration:.01ms!important;animation:none!important;scroll-behavior:auto!important}
  .js-rv .rv{opacity:1;transform:none}
- .mtrack{flex-wrap:wrap;width:auto}
+ .mtrack{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;width:auto}
+ .mtrack .slot{width:auto;margin:0}
+ .mtrack>[aria-hidden]{display:none!important}
  .px,.pxb{transform:none!important}
 }
 
@@ -306,6 +308,8 @@ html{touch-action:manipulation;-webkit-text-size-adjust:100%}
 @media(min-width:900px) and (max-height:820px){.hero3{padding:40px 0 48px}.h3grid{min-height:0}.h3slot{height:440px}.hero3 h1{font-size:min(54px,6.4vh)}}
 img,video,canvas,svg{max-width:100%}
 .reg,.faq,table{overflow-wrap:anywhere}
+.slot.sp{border:1px solid rgba(129,151,79,.3);background:#fff;color:var(--ink);gap:6px;align-content:center;font-size:13px;letter-spacing:.04em;box-shadow:0 8px 20px rgba(58,70,33,.08)}
+.slot.sp img{height:64px;width:auto}
 .view{display:none}.view.on{display:block}
 </style>
 </head>
@@ -364,7 +368,7 @@ img,video,canvas,svg{max-width:100%}
     <span class="mark"></span>
     <h2>Empresas apoiadoras</h2>
     <p class="lead">O prêmio é feito com quem acredita no vôlei amador. Os apoiadores ajudam a levar os troféus até os vencedores e não interferem na votação.</p>
-    <div class="marquee" aria-label="Empresas apoiadoras"><div class="mtrack"><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div aria-hidden="true" style="display:contents"><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div></div></div></div>
+    <div class="marquee" aria-label="Empresas apoiadoras"><div class="mtrack"><div class="slot sp"><img src="apoio/dl-higieniza.png" alt="" width="64" height="63"><b>DL Higieniza</b></div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div aria-hidden="true" style="display:contents"><div class="slot sp"><img src="apoio/dl-higieniza.png" alt="" width="64" height="63"><b>DL Higieniza</b></div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div></div></div></div>
     <div class="ctas"><a class="btn pri" href="https://www.instagram.com/winnersvolei/">Quero ser apoiador</a></div>
   </div></div>
 </section>
