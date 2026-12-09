@@ -407,6 +407,17 @@ function efeitos() {
   run();
 }
 
+
+/* ---------- troféu 3D (three.js, carregado depois da página) ---------- */
+function hero3d() {
+  if (calmo.matches || (navigator.connection && navigator.connection.saveData)) return;
+  const c = document.createElement('canvas');
+  if (!(c.getContext('webgl2') || c.getContext('webgl'))) return;
+  const go = () => import('./hero3d.js').then(m => m.start({ canvas: $('fx'), hero: $('hero3'), slot: $('h3slot'), src: 'trofeu.bin', onReady: () => $('h3slot').classList.add('is3d') })).catch(e => console.warn('3D indisponível', e));
+  const idle = () => (window.requestIdleCallback ? requestIdleCallback(go, { timeout: 2500 }) : setTimeout(go, 600));
+  document.readyState === 'complete' ? idle() : addEventListener('load', idle, { once: true });
+}
+
 /* ---------- início ---------- */
 (async () => {
   const ICON = '<svg class="ic" viewBox="0 0 64 64"><defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b8"/><stop offset=".5" stop-color="#e6c35c"/><stop offset="1" stop-color="#b8902f"/></linearGradient></defs><path fill="url(#gg)" stroke="#8a6a14" stroke-width="1.5" stroke-linejoin="round" d="M32 4l8 17 18 2-13 12 4 18-17-9-17 9 4-18L6 23l18-2z"/><rect x="18" y="54" width="28" height="7" rx="2" fill="#81974F"/></svg>';
@@ -414,7 +425,7 @@ function efeitos() {
   $('posGrid').innerHTML = POS.map(p => `<div class="tro">${ICON}<div class="nm"><small>Melhor</small><b>${p.n}</b></div></div>`).join('');
   const TL = [['Em breve', 'Inscrições abertas no site · até 20 por posição'], ['Depois das inscrições', 'Lista dos participantes e sorteio dos grupos'], ['1ª fase · 48h', 'Grupos de 4 na enquete dos stories · passam 2'], ['Quartas · 48h', 'Duelos 1 contra 1 na enquete · os 4 melhores vencedores avançam'], ['Final · 48h', '4 finalistas · voto no site + enquete'], ['Revelação', 'Um troféu por dia, às 18h, no @winnersvolei']];
   $('timeline').innerHTML = TL.map(([d, t]) => `<li><b>${d}</b><span>${t}</span></li>`).join('');
-  drawNav(); bindForm(); inAppWarn(); carrossel(); efeitos();
+  drawNav(); bindForm(); inAppWarn(); carrossel(); efeitos(); hero3d();
   $('burger').onclick = () => toggleMenu($('menu').hidden);
   $('ftApoio').onclick = () => setTimeout(() => $('apoio').scrollIntoView(), 60);
   try { API = window.FB_CONFIG ? await firebaseAPI(window.FB_CONFIG) : demoAPI(); }

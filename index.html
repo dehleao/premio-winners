@@ -259,6 +259,31 @@ body{background:#fff radial-gradient(60vw 60vw at 110% -10%,rgba(129,151,79,.16)
  .mtrack{flex-wrap:wrap;width:auto}
  .px,.pxb{transform:none!important}
 }
+
+/* ===== hero 3D ===== */
+.hero3{position:relative;overflow:hidden;color:#fff;background:radial-gradient(120% 90% at 72% 45%,#93aa5e 0%,#6f8343 30%,#46542a 66%,#262e16 100%);padding:52px 0 56px}
+#fx{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.hero3 .px2{right:auto;left:-60px;top:18px;width:300px;opacity:.07}
+.h3grid{position:relative;z-index:1;display:grid;gap:18px}
+.hero3 .mark{background:linear-gradient(90deg,#f7e3a1,#e2b94e)}
+.hero3 h1{color:#fff;font-size:clamp(36px,8.6vw,70px);text-shadow:0 2px 30px rgba(0,0,0,.25)}
+.hero3 h1 em{font-style:normal;background:linear-gradient(100deg,#f3d37c 0%,#fff4cc 25%,#e2b94e 50%,#fff4cc 75%,#f3d37c 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:ouro 7s linear infinite}
+@keyframes ouro{to{background-position:-200% 0}}
+.hero3 .lead{color:rgba(255,255,255,.88)}
+.hero3 .btn.pri{background:#fff;color:var(--gd)}
+.hero3 .btn.sec{background:rgba(255,255,255,.08);color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.7);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+@media(hover:hover){.hero3 .btn.pri:hover{background:#fff8e1;box-shadow:0 12px 30px rgba(226,185,78,.45)}.hero3 .btn.sec:hover{background:rgba(255,255,255,.18)}}
+.h3slot{position:relative;height:min(88vw,440px);margin-bottom:24px;touch-action:pan-y;display:grid;place-items:center}
+.h3slot img{height:100%;width:auto;max-width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:24px;border:1px solid rgba(255,255,255,.35);box-shadow:0 30px 60px rgba(0,0,0,.3);transition:opacity .8s,transform .8s}
+.h3slot.is3d{cursor:grab}.h3slot.is3d:active{cursor:grabbing}
+.h3slot.is3d img{opacity:0;transform:scale(.92);pointer-events:none}
+.drag{position:absolute;bottom:-26px;left:50%;transform:translateX(-50%);font:700 12px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#fff;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);opacity:0;transition:opacity .6s .6s;pointer-events:none;white-space:nowrap}
+.h3slot.is3d .drag{opacity:1}
+@media(min-width:900px){.hero3{padding:64px 0 72px}.h3grid{grid-template-columns:1.1fr .9fr;align-items:center;min-height:540px}.h3slot{height:500px}}
+.js-rv .mark.rv{opacity:1;transform:none;width:0;transition:width .9s cubic-bezier(.2,.8,.2,1) var(--d,0s)}
+.js-rv .mark.rv.in{width:64px}
+@media(hover:hover){.tro:hover{box-shadow:0 18px 34px rgba(58,70,33,.25),0 0 0 2px rgba(226,185,78,.55)}}
+@media(prefers-reduced-motion:reduce){.hero3 h1 em{animation:none;background-position:0 0}#fx{display:none}}
 .view{display:none}.view.on{display:block}
 </style>
 </head>
@@ -276,11 +301,20 @@ body{background:#fff radial-gradient(60vw 60vw at 110% -10%,rgba(129,151,79,.16)
 <main>
 <!-- INÍCIO -->
 <section class="view" id="v-inicio">
-  <div class="sec hero"><span class="px px1" data-px=".25"></span><img class="px px2" data-px=".45" src="px-louro.png" alt=""><span class="px px3" data-px=".15"></span><div class="wrap">
+  <div class="hero3" id="hero3"><canvas id="fx" aria-hidden="true"></canvas><img class="px px2" data-px=".3" src="px-louro-branco.png" alt=""><div class="wrap h3grid">
+    <div class="h3txt">
+      <span class="mark"></span>
+      <h1>Prêmio Winner's<br><em>Melhores do Ano 2026</em></h1>
+      <p class="lead">Seis troféus, um por posição, para os destaques do vôlei amador masculino. Quem escolhe é a torcida, com voto 100% popular. Inscrição gratuita.</p>
+      <div class="ctas" id="heroCtas"></div>
+    </div>
+    <div class="h3slot" id="h3slot" role="img" aria-label="Troféu do prêmio: estrela dourada sobre base verde"><img src="trofeu/frente.jpg" alt="" width="900" height="900"><span class="drag">↔ Arraste para girar</span></div>
+  </div></div>
+
+  <div class="sec"><div class="wrap">
     <span class="mark"></span>
-    <h1>Prêmio Winner's<br><em>Melhores do Ano 2026</em></h1>
-    <p class="lead">Seis troféus, um por posição, para os destaques do vôlei amador masculino. Quem escolhe é a torcida, com voto 100% popular. Inscrição gratuita.</p>
-    <div class="ctas" id="heroCtas"></div>
+    <h2>O troféu</h2>
+    <p class="lead">Estrela dourada espelhada sobre a base verde Winner's, com a posição gravada. Um para cada vencedor.</p>
     <div class="stage" id="stage"><div class="slides" id="slides"><img src="trofeu/frente.jpg" alt="Troféu de frente" loading="eager" width="900" height="900"><img src="trofeu/frente-esq.jpg" alt="Troféu de lado, pela esquerda" loading="lazy" width="900" height="900"><img src="trofeu/frente-dir.jpg" alt="Troféu de lado, pela direita" loading="lazy" width="900" height="900"><img src="trofeu/baixo.jpg" alt="Troféu de baixo" loading="lazy" width="900" height="900"><img src="trofeu/tras.jpg" alt="Troféu de trás" loading="lazy" width="900" height="900"><img src="trofeu/tras-dir.jpg" alt="Troféu de trás, pela direita" loading="lazy" width="900" height="900"></div><div class="dots" id="dots"><button aria-label="Foto 1"></button><button aria-label="Foto 2"></button><button aria-label="Foto 3"></button><button aria-label="Foto 4"></button><button aria-label="Foto 5"></button><button aria-label="Foto 6"></button></div></div>
   </div></div>
 
