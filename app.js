@@ -428,7 +428,7 @@ function hero3d() {
   drawNav(); bindForm(); inAppWarn(); carrossel(); efeitos(); hero3d();
   $('burger').onclick = () => toggleMenu($('menu').hidden);
   $('ftApoio').onclick = () => setTimeout(() => $('apoio').scrollIntoView(), 60);
-  try { API = window.FB_CONFIG ? await firebaseAPI(window.FB_CONFIG) : demoAPI(); }
+  try { API = window.FB_CONFIG && !/[?&]teste\b/.test(location.search) ? await firebaseAPI(window.FB_CONFIG) : demoAPI(); }
   catch (e) { API = demoAPI(); }
   if (API.demo) $('demoBar').hidden = false;
   try { [S.cfg, S.atletas, S.grupos] = await Promise.all([API.config(), API.atletas(), API.grupos()]); } catch (e) { console.error(e); }
