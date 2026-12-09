@@ -201,6 +201,64 @@ footer{background:var(--g3);color:#fff;padding:44px 0 56px;margin-top:40px}
 footer img{width:150px}
 footer p{color:#e6ecd8;font-size:14px;max-width:520px}
 footer a{color:#fff}
+
+/* ===== efeitos ===== */
+body{background:#fff radial-gradient(60vw 60vw at 110% -10%,rgba(129,151,79,.16),transparent 60%) fixed,radial-gradient(50vw 50vw at -20% 60%,rgba(129,151,79,.10),transparent 60%) fixed}
+.glass{background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);border:1px solid rgba(255,255,255,.7);box-shadow:0 10px 30px rgba(58,70,33,.10),inset 0 1px 0 rgba(255,255,255,.8)}
+.top{background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%)}
+.strip{background:rgba(129,151,79,.94)}
+.status{background:rgba(245,247,240,.7);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.box,.card,.voted,.empty{background:rgba(255,255,255,.6);-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);border:1px solid rgba(129,151,79,.22);box-shadow:0 10px 30px rgba(58,70,33,.08),inset 0 1px 0 rgba(255,255,255,.9)}
+.empty{border-style:dashed}
+.dots{left:50%;right:auto;transform:translateX(-50%);width:max-content;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.7)}
+/* botões e cards: hover, brilho, clique */
+.btn,.ath,.opt,.tro,.slot,.tabs button,.toc a,.strip a,.menu a,.wa{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,background-color .25s,color .25s,filter .25s}
+.btn{position:relative;overflow:hidden}
+.btn::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(-120%);transition:transform .6s}
+.btn.pri::after{transition:transform .25s}
+@media(hover:hover){
+ .btn:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(58,70,33,.28)}
+ .btn:hover::before{transform:translateX(120%)}
+ .btn.pri:hover{background:var(--g2)}
+ .btn.pri:hover::after{transform:translateX(4px)}
+ .btn.sec:hover{background:var(--soft)}
+ .ath:hover,.tro:hover,.opt:hover{transform:translateY(-4px);box-shadow:0 18px 34px rgba(58,70,33,.25);filter:brightness(1.05)}
+ .slot:hover{transform:translateY(-3px);border-color:var(--g);color:var(--g2)}
+ .tabs button:hover,.toc a:hover{color:var(--g2)}
+ .strip a:hover{background:rgba(255,255,255,.12)}
+ .wa:hover{transform:translateY(-3px) scale(1.03);box-shadow:0 14px 30px rgba(37,211,102,.45)}
+}
+.btn:active,.ath:active,.opt:active,.tro:active,.wa:active{transform:scale(.97);transition-duration:.08s}
+.av{transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+@media(hover:hover){.ath:hover .av,.opt:hover .av{transform:scale(1.05)}}
+.ath,.opt{isolation:isolate}
+/* scroll reveal */
+.js-rv .rv{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1);transition-delay:var(--d,0s)}
+.js-rv .rv.in{opacity:1;transform:none}
+/* parallax */
+.hero{position:relative;overflow:hidden}
+.hero .wrap{position:relative;z-index:1}
+.px{position:absolute;pointer-events:none;will-change:transform;z-index:0}
+.px1{right:-90px;top:30px;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(129,151,79,.28),transparent 70%)}
+.px2{right:-30px;top:60px;width:240px;opacity:.12}
+.px3{left:-120px;top:520px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(201,160,51,.18),transparent 70%)}
+.formula{position:relative;overflow:hidden}
+.formula .pxb{position:absolute;inset:-40% -10%;background:repeating-linear-gradient(115deg,rgba(255,255,255,.06) 0 28px,transparent 28px 80px);pointer-events:none;will-change:transform}
+.formula .wrap{position:relative}
+.eqbox{display:inline-block;margin:16px 0 14px;padding:14px 22px;border-radius:16px;background:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.35);box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.eqbox .eq{margin:0}
+/* marquee */
+.marquee{margin-top:26px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.mtrack{display:flex;width:max-content;animation:mq 26s linear infinite}
+.marquee:hover .mtrack{animation-play-state:paused}
+.mtrack .slot{flex:none;width:200px;margin-right:14px;aspect-ratio:3/2}
+@keyframes mq{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{transition-duration:.01ms!important;animation:none!important;scroll-behavior:auto!important}
+ .js-rv .rv{opacity:1;transform:none}
+ .mtrack{flex-wrap:wrap;width:auto}
+ .px,.pxb{transform:none!important}
+}
 .view{display:none}.view.on{display:block}
 </style>
 </head>
@@ -218,7 +276,7 @@ footer a{color:#fff}
 <main>
 <!-- INÍCIO -->
 <section class="view" id="v-inicio">
-  <div class="sec hero"><div class="wrap">
+  <div class="sec hero"><span class="px px1" data-px=".25"></span><img class="px px2" data-px=".45" src="px-louro.png" alt=""><span class="px px3" data-px=".15"></span><div class="wrap">
     <span class="mark"></span>
     <h1>Prêmio Winner's<br><em>Melhores do Ano 2026</em></h1>
     <p class="lead">Seis troféus, um por posição, para os destaques do vôlei amador masculino. Quem escolhe é a torcida, com voto 100% popular. Inscrição gratuita.</p>
@@ -233,9 +291,9 @@ footer a{color:#fff}
     <div class="grid" id="posGrid"></div>
   </div></div>
 
-  <div class="formula"><div class="wrap">
+  <div class="formula"><span class="pxb" data-px=".12"></span><div class="wrap">
     <h2>Nota da final</h2>
-    <div class="eq">(% enquete + % site) ÷ 2</div>
+    <div class="eqbox"><div class="eq">(% enquete + % site) ÷ 2</div></div>
     <p>Na 1ª fase e nas quartas, a votação é pela enquete nos stories do <a href="https://www.instagram.com/winnersvolei/">@winnersvolei</a>. Na final, metade vem da enquete e metade da votação aqui no site. <a href="#regulamento">Leia o regulamento</a>.</p>
   </div></div>
 
@@ -250,7 +308,7 @@ footer a{color:#fff}
     <span class="mark"></span>
     <h2>Empresas apoiadoras</h2>
     <p class="lead">O prêmio é feito com quem acredita no vôlei amador. Os apoiadores ajudam a levar os troféus até os vencedores e não interferem na votação.</p>
-    <div class="spons"><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div></div>
+    <div class="marquee" aria-label="Empresas apoiadoras"><div class="mtrack"><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div aria-hidden="true" style="display:contents"><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div></div></div></div>
     <div class="ctas"><a class="btn pri" href="https://www.instagram.com/winnersvolei/">Quero ser apoiador</a></div>
   </div></div>
 </section>
