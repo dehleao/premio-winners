@@ -18,7 +18,7 @@ const CORES = ['#6d8240', '#4d5c2c', '#8a7a3a', '#5b6e33', '#3f4b24', '#7a8f4a']
 const cor = id => CORES[[...String(id)].reduce((s, c) => s + c.charCodeAt(0), 0) % CORES.length];
 const avatar = (a, cls = 'av', style = '') => img(a.foto)
   ? `<div class="${cls}" style="${style}background:#ddd url('${img(a.foto)}') center/cover"></div>`
-  : `<div class="${cls}" style="${style}background:${cor(a.id)}">${esc(ini(a.nome))}</div>`;
+  : `<div class="${cls}" style="${style}">${esc(ini(a.nome))}</div>`;
 
 /* ---------- camada de dados ---------- */
 let API;
@@ -109,21 +109,25 @@ const toast = (el, t) => { el.textContent = t; };
 const VIEWS = [['inicio', 'Início'], ['atletas', 'Atletas'], ['votar', 'Votar'], ['ranking', 'Resultados'], ['inscricao', 'Inscrição'], ['regulamento', 'Regulamento'], ['duvidas', 'Dúvidas']];
 function drawNav() {
   const v = VIEWS.concat(isAdmin() ? [['admin', 'Painel']] : []);
-  $('nav').innerHTML = v.map(([k, t]) => `<a href="#${k}" data-v="${k}">${t}</a>`).join('');
+  const html = v.map(([k, t]) => `<a href="#${k}" data-v="${k}">${t}</a>`).join('');
+  $('nav').innerHTML = html; $('menu').innerHTML = html;
+  $('menu').querySelectorAll('a').forEach(a => a.onclick = () => toggleMenu(false));
   route();
 }
+function toggleMenu(open) { $('menu').hidden = !open; $('burger').setAttribute('aria-expanded', String(open)); }
 function route() {
   const h = (location.hash || '#inicio').slice(1);
   const ok = VIEWS.some(x => x[0] === h) || h === 'admin';
   const v = h.startsWith('r-') ? 'regulamento' : ok ? h : 'inicio';
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
-  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
+  document.querySelectorAll('#nav a,#menu a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
+  const cur = $('nav').querySelector('a.on'); if (cur) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
   if (v === 'admin') drawAdmin();
 }
 addEventListener('hashchange', () => {
   route();
-  const t = location.hash.startsWith('#r-') ? document.querySelector(location.hash) : document.querySelector('nav');
-  if (t) t.scrollIntoView({ behavior: 'smooth' });
+  const t = location.hash.startsWith('#r-') ? document.querySelector(location.hash) : null;
+  if (t) t.scrollIntoView({ behavior: 'smooth' }); else scrollTo({ top: 0 });
 });
 
 function tabs(el, cur, fn) {
@@ -131,27 +135,28 @@ function tabs(el, cur, fn) {
   el.querySelectorAll('button').forEach(b => b.onclick = () => fn(b.dataset.p));
 }
 const loginHTML = (msg) => S.user
-  ? `<div><b>Entrou como ${esc(S.user.email)}</b><div class="hint">${msg}</div></div><button class="btn sec" data-out>Sair</button>`
-  : `<div><b>Entre com sua conta Google</b><div class="hint">Usamos o login só pra garantir 1 voto e 1 inscrição por pessoa. Nada é publicado.</div></div><button class="btn pri" data-in>Entrar com Google</button>`;
+  ? `<div><b>Você entrou</b><div class="hint">${esc(S.user.email)} · ${msg}</div></div><button class="btn sec" data-out>Sair</button>`
+  : `<div><b>Entre com sua conta Google</b><div class="hint">Só pra garantir 1 voto e 1 inscrição por pessoa. Nada é publicado.</div></div><button class="btn pri" data-in>Entrar com Google</button>`;
 function bindLogin(el) {
   const i = el.querySelector('[data-in]'), o = el.querySelector('[data-out]');
   if (i) i.onclick = async () => { try { await API.login(); } catch (e) { el.querySelector('.hint').textContent = 'Não deu pra entrar. Se você abriu pelo Instagram, abra o site no navegador (Chrome ou Safari).'; } };
   if (o) o.onclick = () => API.logout();
 }
+const sub = (a, g) => [a.time, g ? FASES[g.fase] + ' · Grupo ' + g.nome : ''].filter(Boolean).join(' · ');
+const gOf = id => S.grupos.filter(g => g.atletas.includes(id)).sort(ordemG).pop();
 
 /* ---------- atletas ---------- */
 function drawA() {
   tabs($('tabsA'), S.tabA, p => { S.tabA = p; drawA(); });
   const L = S.atletas.filter(a => a.pos === S.tabA).sort((a, b) => a.nome.localeCompare(b.nome));
-  const gOf = id => S.grupos.filter(g => g.atletas.includes(id)).sort(ordemG).pop();
-  $('athGrid').innerHTML = L.length ? L.map(a => { const g = gOf(a.id); return `<button class="card ath" data-id="${esc(a.id)}">${avatar(a)}<h3>${esc(a.nome)}</h3><div class="tm">${esc(a.time)}${g ? ' · ' + FASES[g.fase] + ' · Grupo ' + esc(g.nome) : ''}</div><span class="badge">${esc(a.conq)}</span></button>`; }).join('')
-    : `<div class="card"><b>Os participantes saem em 18/12.</b><p class="hint">Enquanto isso, <a href="#inscricao">inscreva um atleta</a>.</p></div>`;
+  $('athGrid').innerHTML = L.length ? L.map(a => `<button class="ath" data-id="${esc(a.id)}">${avatar(a)}<span class="nm"><b>${esc(a.nome)}</b><small>${esc(sub(a, gOf(a.id)))}</small></span></button>`).join('')
+    : `<div class="empty" style="grid-column:1/-1"><b>Os participantes saem depois das inscrições.</b>Enquanto isso, <a href="#inscricao">inscreva um atleta</a>.</div>`;
   $('athGrid').querySelectorAll('.ath').forEach(b => b.onclick = () => openA(b.dataset.id));
 }
 function openA(id) {
-  const a = atleta(id), d = $('dlg'), g = S.grupos.filter(x => x.atletas.includes(id)).sort(ordemG).pop();
-  d.innerHTML = `<div class="mh"><div style="display:flex;gap:14px;align-items:center">${avatar(a, 'av', 'width:96px;font-size:30px;flex:none;')}<div><div class="hint">Melhor ${posN(a.pos)}${g ? ' · ' + FASES[g.fase] + ' · Grupo ' + esc(g.nome) : ''}</div><h3 style="font-size:30px">${esc(a.nome)}</h3><div>${esc(a.time)}</div></div></div></div>
-  <div class="mb"><dl style="margin:0"><dt>Joga desde</dt><dd>${esc(a.desde)}</dd><dt>História</dt><dd>${esc(a.hist)}</dd><dt>Conquista que classificou</dt><dd>${esc(a.conq)}</dd>${a.orgulho ? `<dt>Conquista de 2026 que mais se orgulha</dt><dd>${esc(a.orgulho)}</dd>` : ''}${a.curio ? `<dt>Curiosidade</dt><dd>${esc(a.curio)}</dd>` : ''}<dt>Instagram</dt><dd>${esc(a.ig)}</dd>${a.cred ? `<dt>Foto</dt><dd>${esc(a.cred)}</dd>` : ''}</dl>
+  const a = atleta(id), d = $('dlg'), g = gOf(id);
+  d.innerHTML = `<div class="mh">${avatar(a)}<div class="t"><small>Melhor ${posN(a.pos)}</small><h3>${esc(a.nome)}</h3><small>${esc(sub(a, g))}</small></div></div>
+  <div class="mb"><dl><dt>Joga desde</dt><dd>${esc(a.desde)}</dd><dt>História</dt><dd>${esc(a.hist)}</dd><dt>Conquista que classificou</dt><dd>${esc(a.conq)}</dd>${a.orgulho ? `<dt>Conquista de 2026 de que mais se orgulha</dt><dd>${esc(a.orgulho)}</dd>` : ''}${a.curio ? `<dt>Curiosidade</dt><dd>${esc(a.curio)}</dd>` : ''}<dt>Instagram</dt><dd>${esc(a.ig)}</dd>${a.cred ? `<dt>Foto</dt><dd>${esc(a.cred)}</dd>` : ''}</dl>
   ${g && g.aberto ? `<a class="btn pri" href="#votar" id="dVote">Votar no grupo ${esc(g.nome)}</a>` : ''}<button class="btn sec" id="dClose">Fechar</button></div>`;
   d.showModal(); $('dClose').onclick = () => d.close();
   if ($('dVote')) $('dVote').onclick = () => { d.close(); S.tabV = a.pos; drawV(); };
@@ -160,15 +165,15 @@ function openA(id) {
 /* ---------- votar ---------- */
 const picks = {};
 function drawV() {
-  $('loginBox').innerHTML = loginHTML('1 voto por grupo nesta conta'); bindLogin($('loginBox'));
+  $('loginBox').innerHTML = loginHTML('1 voto por grupo'); bindLogin($('loginBox'));
   tabs($('tabsV'), S.tabV, p => { S.tabV = p; drawV(); });
   const G = S.grupos.filter(g => g.pos === S.tabV && g.aberto).sort(ordemG);
-  if (!G.length) { $('voteArea').innerHTML = `<div class="card" style="margin-top:12px"><b>Nenhum grupo de ${posN(S.tabV)} com votação aberta agora.</b><p class="hint">A peneira vai de 19/12 a 23/12 e a final de 04/01 a 07/01. Acompanhe os stories do @winnersvolei.</p></div>`; return; }
+  if (!G.length) { $('voteArea').innerHTML = `<div class="empty"><b>Nenhum grupo de ${posN(S.tabV)} com votação aberta agora.</b>As datas da votação saem no @winnersvolei. Fique de olho nos stories.</div>`; return; }
   $('voteArea').innerHTML = G.map(g => {
-    const mv = S.votos[g.id];
-    if (mv) return `<div class="group card"><h3>${FASES[g.fase]} · Grupo ${esc(g.nome)}<span>voto registrado</span></h3><p>Você votou em <b>${esc(atleta(mv).nome)}</b>. Agora vote também na enquete dos stories: ela vale os outros 50%.</p><div class="ctas" style="justify-content:flex-start"><a class="btn pri" href="${IG}">Votar na enquete do Instagram</a><button class="btn sec" data-share>Copiar link pra compartilhar</button></div></div>`;
-    return `<div class="group"><h3>Melhor ${posN(g.pos)} · ${FASES[g.fase]} · Grupo ${esc(g.nome)}<span>escolha 1</span></h3><div class="opts">${g.atletas.map(id => { const a = atleta(id); return `<button class="opt ${picks[g.id] === id ? 'sel' : ''}" data-g="${esc(g.id)}" data-id="${esc(id)}" aria-pressed="${picks[g.id] === id}">${avatar(a, 'mini')}<span><b>${esc(a.nome)}</b><small>${esc(a.time)}</small></span></button>`; }).join('')}</div>
-    <div class="ctas" style="justify-content:flex-start;margin-top:12px"><button class="btn pri" data-conf="${esc(g.id)}" ${S.user && picks[g.id] ? '' : 'disabled'}>Confirmar voto no grupo ${esc(g.nome)}</button><span class="hint" style="align-self:center" data-msg="${esc(g.id)}">${S.user ? '' : 'Entre com Google pra confirmar.'}</span></div></div>`;
+    const mv = S.votos[g.id], head = `<div class="ghead"><h3>${FASES[g.fase]} · Grupo ${esc(g.nome)}</h3><span>${mv ? 'Voto registrado' : 'Escolha 1 · Melhor ' + posN(g.pos)}</span></div>`;
+    if (mv) return `<div class="group">${head}<div class="voted"><p style="margin:0">Você votou em <b>${esc(atleta(mv).nome)}</b>. Agora vote também na enquete dos stories: ela vale os outros 50%.</p><div class="ctas"><a class="btn pri" href="${IG}">Votar no Instagram</a><button class="btn sec" data-share>Copiar link do site</button></div></div></div>`;
+    return `<div class="group">${head}<div class="opts">${g.atletas.map(id => { const a = atleta(id), on = picks[g.id] === id; return `<button class="opt ${on ? 'sel' : ''}" data-g="${esc(g.id)}" data-id="${esc(id)}" aria-pressed="${on}">${avatar(a)}<span class="nm"><b>${esc(a.nome)}</b><small>${esc(a.time)}</small></span></button>`; }).join('')}</div>
+    <div class="ctas"><button class="btn pri" data-conf="${esc(g.id)}" ${S.user && picks[g.id] ? '' : 'disabled'}>Confirmar voto</button></div><p class="hint" data-msg="${esc(g.id)}">${S.user ? 'Toque na foto pra escolher. Depois de confirmar, não dá pra trocar.' : 'Toque na foto pra escolher e entre com Google pra confirmar.'}</p></div>`;
   }).join('');
   $('voteArea').querySelectorAll('.opt').forEach(b => b.onclick = () => { picks[b.dataset.g] = b.dataset.id; drawV(); });
   $('voteArea').querySelectorAll('[data-conf]').forEach(b => b.onclick = async () => {
@@ -186,15 +191,19 @@ function inAppWarn() {
   const ua = navigator.userAgent || '', iab = /Instagram|FBAN|FBAV|FB_IAB/i.test(ua);
   if (!iab) return;
   const android = /Android/i.test(ua), url = location.href.replace(/^https?:\/\//, '');
-  $('iab').innerHTML = `<div class="card" style="margin-bottom:14px;border-color:var(--g)"><b>Abra no navegador pra conseguir entrar</b><p class="hint">O Google não deixa fazer login dentro do Instagram. ${android ? 'Toque no botão abaixo:' : 'Toque nos três pontinhos (•••) no canto de cima e escolha "Abrir no navegador".'}</p>${android ? `<a class="btn pri" href="intent://${esc(url)}#Intent;scheme=https;package=com.android.chrome;end">Abrir no Chrome</a>` : ''}</div>`;
+  $('iab').innerHTML = `<div class="box" style="border-color:var(--g)"><b style="text-transform:uppercase">Abra no navegador pra votar</b><p class="hint">O Google não deixa fazer login dentro do Instagram. ${android ? 'Toque no botão abaixo:' : 'Toque nos três pontinhos (•••) no canto de cima e escolha "Abrir no navegador".'}</p>${android ? `<a class="btn pri" href="intent://${esc(url)}#Intent;scheme=https;package=com.android.chrome;end">Abrir no Chrome</a>` : ''}</div>`;
 }
 
 /* ---------- resultados ---------- */
+const pct = v => v.toFixed(1).replace('.', ',') + '%';
 function drawR() {
   tabs($('tabsR'), S.tabR, p => { S.tabR = p; drawR(); });
   const G = S.grupos.filter(g => g.pos === S.tabR && g.resultado && g.resultado.publicado).sort(ordemG);
-  $('rankArea').innerHTML = G.length ? G.map(g => `<div class="group card"><h3>${FASES[g.fase]} · Grupo ${esc(g.nome)}<span>${g.fase === 'final' ? 'vencedor' : 'o 1º vai pra final'}</span></h3><div class="rk">${notas(g).map((r, i) => { const a = atleta(r.id); return `<div class="rr ${i ? '' : 'first'}"><span class="pl">${i + 1}º</span><div><b>${esc(a.nome)}</b> <small>${esc(a.time)}</small><div class="bar"><i style="width:${r.n.toFixed(1)}%"></i></div><small>Enquete ${r.pe.toFixed(1).replace('.', ',')}% · Site ${r.ps.toFixed(1).replace('.', ',')}%</small></div><span class="n">${r.n.toFixed(1).replace('.', ',')}%</span></div>`; }).join('')}</div></div>`).join('')
-    : `<div class="card"><b>Ainda não há resultado apurado de ${posN(S.tabR)}.</b><p class="hint">Os resultados aparecem aqui ao fim de cada votação.</p></div>`;
+  $('rankArea').innerHTML = G.length ? G.map(g => `<div class="group"><div class="ghead"><h3>${FASES[g.fase]} · Grupo ${esc(g.nome)}</h3><span>${g.fase === 'final' ? 'Vencedor' : 'O 1º vai pra final'}</span></div><div class="rk">${notas(g).map((r, i) => { const a = atleta(r.id); return `<div class="rr ${i ? '' : 'first'}"><span class="pl">${i + 1}º</span><div class="who"><b>${esc(a.nome)}</b><small>${esc(a.time)} · Enquete ${pct(r.pe)} · Site ${pct(r.ps)}</small><div class="bar"><i style="width:${r.n.toFixed(1)}%"></i></div></div><span class="n">${pct(r.n)}</span></div>`; }).join('')}</div></div>`).join('')
+    : `<div class="empty"><b>Ainda não há resultado de ${posN(S.tabR)}.</b>Os resultados aparecem aqui ao fim de cada votação.</div>`;
+}
+function drawStatus() {
+  $('statusTxt').innerHTML = '<b></b>' + (S.cfg.inscricoes ? 'Inscrições abertas · gratuitas' : S.grupos.some(g => g.aberto) ? 'Votação aberta · vote aqui e no Instagram' : 'Inscrições em breve · voto 100% popular');
 }
 
 /* ---------- inscrição ---------- */
@@ -264,7 +273,7 @@ async function drawAdmin() {
 }
 async function admCfg(el) {
   el.innerHTML = `<div class="card"><h3>Inscrições</h3><p>Agora estão <b>${S.cfg.inscricoes ? 'ABERTAS' : 'FECHADAS'}</b>.</p><button class="btn pri" id="tgI">${S.cfg.inscricoes ? 'Fechar inscrições' : 'Abrir inscrições'}</button></div>`;
-  $('tgI').onclick = async () => { await API.setConfig({ inscricoes: !S.cfg.inscricoes }); S.cfg.inscricoes = !S.cfg.inscricoes; drawAdmin(); drawI(); };
+  $('tgI').onclick = async () => { await API.setConfig({ inscricoes: !S.cfg.inscricoes }); S.cfg.inscricoes = !S.cfg.inscricoes; drawAdmin(); drawI(); drawStatus(); };
 }
 async function admInsc(el) {
   if (!A.lista) A.lista = await API.inscricoes();
@@ -339,19 +348,21 @@ async function admGrupos(el) {
 /* ---------- início ---------- */
 (async () => {
   const ICON = '<svg class="ic" viewBox="0 0 64 64"><defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b8"/><stop offset=".5" stop-color="#e6c35c"/><stop offset="1" stop-color="#b8902f"/></linearGradient></defs><path fill="url(#gg)" stroke="#8a6a14" stroke-width="1.5" stroke-linejoin="round" d="M32 4l8 17 18 2-13 12 4 18-17-9-17 9 4-18L6 23l18-2z"/><rect x="18" y="54" width="28" height="7" rx="2" fill="#81974F"/></svg>';
-  $('heroCtas').innerHTML = `<a class="btn pri" href="#votar">Votar agora</a><a class="btn sec" href="#inscricao">Inscrever atleta</a>`;
-  $('posGrid').innerHTML = POS.map(p => `<div class="card pos">${ICON}<h3>Melhor ${p.n}</h3><p>${p.d}</p></div>`).join('');
-  const TL = [['10 a 17/12', 'Inscrições abertas no site'], ['18/12', 'Lista dos participantes e grupos'], ['19 a 23/12', 'Peneira: votação nos grupos de 4'], ['04 a 07/01', 'Final com os 4 melhores de cada posição'], ['11 a 16/01', 'Um troféu revelado por dia, às 18h, no @winnersvolei']];
+  $('heroCtas').innerHTML = `<a class="btn pri" href="#votar">Votar</a><a class="btn sec" href="#inscricao">Inscrever atleta</a>`;
+  $('posGrid').innerHTML = POS.map(p => `<div class="tro">${ICON}<div class="nm"><small>Melhor</small><b>${p.n}</b></div></div>`).join('');
+  const TL = [['Em breve', 'Inscrições abertas no site'], ['Depois das inscrições', 'Lista dos participantes e sorteio dos grupos'], ['1ª fase', 'Peneira: votação nos grupos de 4'], ['Final', 'Os 4 melhores de cada posição'], ['Revelação', 'Um troféu por dia, às 18h, no @winnersvolei']];
   $('timeline').innerHTML = TL.map(([d, t]) => `<li><b>${d}</b><span>${t}</span></li>`).join('');
   drawNav(); bindForm(); inAppWarn();
+  $('burger').onclick = () => toggleMenu($('menu').hidden);
+  $('ftApoio').onclick = () => setTimeout(() => $('apoio').scrollIntoView(), 60);
   try { API = window.FB_CONFIG ? await firebaseAPI(window.FB_CONFIG) : demoAPI(); }
   catch (e) { API = demoAPI(); }
   if (API.demo) $('demoBar').hidden = false;
   try { [S.cfg, S.atletas, S.grupos] = await Promise.all([API.config(), API.atletas(), API.grupos()]); } catch (e) { console.error(e); }
-  drawA(); drawV(); drawR(); drawI();
+  drawA(); drawV(); drawR(); drawI(); drawStatus();
   API.onAuth(async u => {
     S.user = u; S.votos = {}; S.insc = null; A.lista = null;
     if (u) { try { (await API.meusVotos(u.uid)).forEach(v => S.votos[v.g] = v.a); } catch (e) { } }
-    drawNav(); drawV(); drawI();
+    drawNav(); drawV(); drawI(); drawStatus();
   });
 })();

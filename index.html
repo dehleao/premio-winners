@@ -4,182 +4,254 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Prêmio Winner's Melhores do Ano</title>
-<meta name="claude:search" content="Protótipo do site de uma premiação de vôlei amador masculino do sub-18 em diante, com seis troféus por posição. O visitante vê os troféus e o cronograma, se inscreve, conhece os atletas, vota um por grupo e acompanha o ranking. Inclui o regulamento completo e as dúvidas frequentes. Visual de gala em verde com dourado, estilo cerimônia de premiação esportiva.">
+<meta name="claude:search" content="Site de uma premiação de vôlei amador masculino do sub-18 em diante, com seis troféus por posição. O visitante vê os troféus e o calendário, se inscreve, conhece os atletas em cards com foto, vota um por grupo e acompanha os resultados; inclui regulamento e dúvidas frequentes. Visual editorial esportivo em verde e branco, com títulos grandes em caixa alta.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-/* VOICE: noite de gala do vôlei amador, festiva mas séria e neutra
-   IDEA: o palco da cerimônia: holofote, troféu no centro, envelopes por posição
-   PICTURE: troféu estrela dourada em raios de luz sobre o verde Winner's
-   COLOUR and TYPE: verde Winner's #81974F e branco alternados, dourado só na premiação; Anton + Inter
-   LAYOUT: palco no topo, abas fixas, uma coluna calma por tela */
-:root{color-scheme:light;--g:#81974F;--g2:#6a7d3f;--g3:#4f5e2e;--gold:#e6c35c;--gold2:#b8902f;--ink:#26301a;--mut:#5c6849;--card:#f4f7ee;--line:#dde5cc;--bg:#fff}
+/* VOICE: site oficial de clube de vôlei, confiante e limpo
+   IDEA: a página de elenco de um time grande: faixa de menu colorida, títulos fortes, cards de atleta com foto
+   PICTURE: cards de atleta com foto em fundo verde e nome na base; troféu num card verde
+   COLOUR and TYPE: branco dominante, verde Winner's #81974F nas faixas, botões e cards, cinza no texto corrido; Inter 900 caixa alta + Anton nos números
+   LAYOUT: coluna única no celular, cabeçalho branco, faixa verde de navegação, seções com marcador verde */
+:root{color-scheme:light;--g:#81974F;--g2:#6a7d3f;--g3:#4b5a2b;--gd:#3a4621;--ink:#141a0c;--txt:#5b6150;--mut:#7c8270;--line:#e4e7dc;--soft:#f5f7f0;--gold:#c9a033}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,.an{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.01em;line-height:1.05;margin:0}
-h2{font-size:clamp(32px,5vw,48px);text-wrap:balance;color:var(--g2)}.green h2,.stage h2{color:#fff}
-h3{font-size:24px}
-a{color:var(--g2);font-weight:600}
-.ttl{color:#fff;text-shadow:0 3px 0 #3f4c22,0 6px 18px rgba(0,0,0,.35)}.ttl small{color:#ffd95e}
-.logo{filter:drop-shadow(0 3px 0 #3f4c22) drop-shadow(0 8px 20px rgba(0,0,0,.4))!important}
-.gold{background:linear-gradient(180deg,#fff3b8 0%,var(--gold) 45%,var(--gold2) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.wrap{max-width:1100px;margin:0 auto}
-.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
-.preview{background:var(--g3);color:#fff;font-size:13px;font-weight:600;text-align:center;padding:6px 12px}
-/* palco */
-.stage{position:relative;overflow:hidden;color:#fff;background:radial-gradient(ellipse at 50% 35%,#94aa5f 0%,var(--g) 55%,var(--g2) 100%);text-align:center;padding:36px 16px 40px}
-.rays{position:absolute;inset:-40%;background:repeating-conic-gradient(from 0deg at 50% 45%,rgba(255,255,255,.07) 0 6deg,transparent 6deg 18deg);animation:spin 90s linear infinite;pointer-events:none}
-@keyframes spin{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.rays{animation:none}}
-.stage>*{position:relative}
-.logo{width:min(300px,64vw);filter:drop-shadow(0 6px 18px rgba(0,0,0,.35))}
-.stage h1{font-size:clamp(40px,9vw,88px);margin:10px 0 4px}
-.stage h1 small{display:block;font-size:.5em}
-.sub{color:#fff;font-size:17px;margin:8px auto 0;max-width:560px}
-.trophy{width:min(330px,70vw);margin:8px auto 0;display:block;filter:drop-shadow(0 12px 18px rgba(0,0,0,.18))}
-.ctas{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:18px}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border-radius:999px;border:0;font:700 16px Inter,sans-serif;cursor:pointer;text-decoration:none}
-.btn.pri{background:var(--g);color:#fff;box-shadow:0 4px 14px rgba(79,94,46,.3)}.stage .btn.pri{background:#fff;color:var(--g3)}
-.btn.sec{background:transparent;color:var(--g3);border:2px solid var(--g)}.stage .btn.sec{color:#fff;border-color:#fff}
-.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.opt:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.btn[disabled]{opacity:.45;cursor:not-allowed}
-/* nav */
-nav{position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-nav .row{display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,12px);max-width:1100px;margin:0 auto}
-nav a{flex:none;color:var(--mut);text-decoration:none;font-weight:600;padding:10px 14px;border-radius:999px;font-size:15px}
-nav a.on{background:var(--g);color:#fff}
-/* geral */
-.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
-.pos{text-align:center}
-.pos .ic{width:64px;height:64px;margin:0 auto 8px}
-.pos p{color:var(--mut);margin:6px 0 0;font-size:15px}
-.tl{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:2px}
-.tl li{display:grid;grid-template-columns:7.5em 1fr;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
-.tl b{font-family:Anton,sans-serif;font-weight:400;font-size:22px;color:#fff;white-space:nowrap}
-.formula{font-family:Anton,sans-serif;font-size:clamp(24px,4vw,36px);text-align:center;margin:18px 0;padding:22px;border-radius:18px;background:#fff;color:var(--g3)}
-.green{background:var(--g);color:#fff}.green .lead{color:#f1f5e8}.green a{color:#fff;text-decoration:underline}.green .tl li{border-color:rgba(255,255,255,.3)}
-.lead{color:var(--mut);max-width:680px}
-.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin:18px 0}
-.tabs button{flex:none;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
-.tabs button.on{background:var(--g);color:#fff;border-color:var(--g)}
-/* atletas */
-.av{width:100%;aspect-ratio:4/5;border-radius:14px;display:grid;place-items:center;font:44px Anton,sans-serif;color:rgba(255,255,255,.9)}
-.ath{cursor:pointer;padding:12px;text-align:left;color:var(--ink);font:inherit}
-.ath h3{font-size:22px;margin-top:10px}
-.ath .tm{color:var(--mut);font-size:14px}
-.badge{display:inline-block;margin-top:8px;font-size:12px;font-weight:700;background:#fbf1cf;color:#7a5d12;padding:4px 10px;border-radius:999px}
-/* voto */
-.group{margin-top:22px}
-.group h3{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
-.group h3 span{font:600 14px Inter,sans-serif;color:var(--mut)}
-.opts{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));margin-top:10px}
-.opt{display:flex;gap:12px;align-items:center;padding:10px;border-radius:14px;background:#fff;border:2px solid var(--line);cursor:pointer;color:var(--ink);font:inherit;text-align:left;min-height:64px}
-.opt .mini{width:48px;height:48px;border-radius:10px;flex:none;display:grid;place-items:center;font:20px Anton,sans-serif;color:#fff}
-.opt.sel{border-color:var(--g);background:#eef3e3;box-shadow:inset 0 0 0 1px var(--g)}
-.opt small{display:block;color:var(--mut)}
-.login{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
-.done{text-align:center;padding:32px 20px}
-.done .big{font-size:clamp(36px,6vw,56px)}
-/* ranking */
-.rk{display:grid;gap:10px;margin-top:10px}
-.rr{display:grid;grid-template-columns:2em minmax(0,1fr) 4.5em;gap:12px;align-items:center}
-.rr .pl{font:22px Anton,sans-serif;color:var(--mut)}
-.rr.first .pl{color:#8a6a14}
-.bar{height:10px;border-radius:5px;background:#e6ecd9;overflow:hidden;margin-top:6px}
-.bar i{display:block;height:100%;background:var(--g)}.rr.first .bar i{background:linear-gradient(90deg,var(--g),var(--gold))}
-.rr .n{text-align:right;font:24px Anton,sans-serif;white-space:nowrap}
-.rr small{color:var(--mut);font-size:13px}
-/* form */
-form{max-width:640px;display:grid;gap:16px;margin-top:20px}
-label{font-weight:600;display:grid;gap:6px}
-label em{font-style:normal;color:var(--g2)}
-input,select,textarea{font:16px Inter,sans-serif;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);min-height:48px}
-.chk{display:flex;gap:10px;align-items:flex-start;font-weight:500}
-.chk input{min-height:auto;width:22px;height:22px;flex:none;margin-top:2px}
-fieldset{border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:14px}
-legend{font:20px Anton,sans-serif;padding:0 8px;color:var(--g2)}
-.hint{font-size:13px;color:var(--mut);font-weight:400}
-/* modal */
-dialog{border:0;border-radius:22px;padding:0;max-width:520px;width:calc(100% - 32px);background:#fff;color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.4)}
-dialog::backdrop{background:rgba(0,0,0,.6)}
-.mh{padding:22px;color:#fff;background:radial-gradient(ellipse at 50% 0%,#94aa5f,var(--g))}.mh .hint{color:#eef3e3}
-.mb{padding:20px 22px 24px;display:grid;gap:12px}
-.mb dt{font-size:13px;color:var(--mut)}
-.mb dd{margin:0 0 6px}
-footer{text-align:center;color:#fff;font-size:14px;padding:32px 16px 48px;background:var(--g)}footer a{color:#fff}
-footer img{width:120px}
-.reg{max-width:760px}
-.toc{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
-.toc a{color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
-.reg section{padding:22px 0;border-bottom:1px solid var(--line)}
-.reg h3{font-size:26px;color:var(--g2);margin-bottom:8px}
-.reg ol{padding-left:1.3em;margin:0;display:grid;gap:8px}
-.reg li::marker{color:var(--g);font-weight:700}
-.faq{display:grid;gap:10px;margin-top:20px}.faq details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 18px}.faq summary{cursor:pointer;font-weight:700;padding:16px 0;min-height:44px}.faq details[open] summary{color:var(--g)}.faq p{margin:0 0 16px;color:var(--mut)}
-.spons{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));margin:24px 0}.slot{aspect-ratio:3/2;border:2px dashed var(--line);border-radius:14px;display:grid;place-items:center;color:var(--mut);font-weight:600;font-size:14px;background:var(--card)}
-.sug{display:inline-block;font-size:12px;font-weight:700;background:#fbf1cf;color:#7a5d12;padding:2px 8px;border-radius:999px;margin-left:4px}
+html{scroll-padding-top:130px}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--g2);font-weight:700}
+.wrap{max-width:1080px;margin:0 auto;padding:0 clamp(20px,5vw,40px)}
+h1,h2,h3{margin:0;font-weight:900;text-transform:uppercase;letter-spacing:-.01em;line-height:1.08;text-wrap:balance}
+h2{font-size:clamp(28px,6vw,44px)}
+h3{font-size:20px}
+.mark{display:block;width:64px;height:6px;background:var(--g);margin-bottom:22px}
+.lead{color:var(--txt);font-size:clamp(17px,2.2vw,19px);max-width:640px;margin:18px 0 0}
+.sec{padding:clamp(40px,7vw,80px) 0}
+.sec+.sec{padding-top:0}
 [hidden]{display:none!important}
+/* topo */
+.top{position:sticky;top:0;z-index:20;background:#fff}
+.bar1{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px clamp(20px,5vw,40px);max-width:1080px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
+.brand img{height:38px;width:auto}
+.brand span{font:800 11px/1.15 Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--g2);border-left:2px solid var(--line);padding-left:12px}
+.burger{width:48px;height:48px;border:0;background:none;display:grid;place-content:center;gap:7px;cursor:pointer}
+.burger i{display:block;width:30px;height:3.5px;border-radius:2px;background:var(--g3)}
+.strip{background:var(--g);position:relative}
+.strip .row{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;max-width:1080px;margin:0 auto;padding:0 clamp(12px,4vw,32px);scroll-behavior:smooth}
+.strip .row::-webkit-scrollbar{display:none}
+.strip a{flex:none;color:#fff;text-decoration:none;font-weight:700;font-size:16px;padding:16px 14px;border-bottom:4px solid transparent}
+.strip a.on{border-bottom-color:#fff}
+.menu{position:absolute;right:0;left:0;top:100%;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 18px 30px rgba(0,0,0,.08)}
+.menu a{display:block;padding:16px clamp(20px,5vw,40px);border-top:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:800;text-transform:uppercase;font-size:15px}
+.menu a.on{color:var(--g2)}
+.demo{background:var(--gd);color:#fff;font-size:13px;font-weight:600;text-align:center;padding:6px 12px}
+/* botões */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:56px;padding:0 28px;border-radius:8px;border:0;font:800 15px Inter,sans-serif;text-transform:uppercase;letter-spacing:.03em;cursor:pointer;text-decoration:none}
+.btn.pri{background:var(--g);color:#fff}
+.btn.pri::after{content:"→";font-size:20px;line-height:1}
+.btn.sec{background:#fff;color:var(--g3);box-shadow:inset 0 0 0 2px var(--g)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.opt:focus-visible,.tabs button:focus-visible{outline:3px solid var(--g3);outline-offset:3px}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+/* status */
+.status{background:var(--soft);border-bottom:1px solid var(--line)}
+.status p{margin:0;padding:12px 0;font-weight:800;font-size:14px;text-transform:uppercase;color:var(--g3);letter-spacing:.02em}
+.status b{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--g);margin-right:8px;vertical-align:1px}
+/* hero */
+.hero h1{font-size:clamp(34px,8.5vw,64px)}
+.hero h1 em{font-style:normal;color:var(--g)}
+.stage{margin-top:40px;border-radius:20px;overflow:hidden;background:linear-gradient(160deg,#93a962 0%,var(--g) 45%,var(--g3) 100%);display:grid;grid-template-columns:minmax(0,1fr);position:relative}
+.stage img{width:min(380px,78%);margin:26px auto 0;display:block;filter:drop-shadow(0 18px 24px rgba(0,0,0,.25))}
+.stage .cap{background:var(--g3);color:#fff;padding:18px 22px}
+.stage .cap b{display:block;font-weight:900;text-transform:uppercase;font-size:20px;line-height:1.15}
+.stage .cap span{font-size:14px;font-weight:600;text-transform:uppercase;opacity:.85}
+/* troféus */
+.grid{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:30px}
+@media(min-width:760px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tro{border-radius:16px;overflow:hidden;background:var(--g);color:#fff;display:flex;flex-direction:column}
+.tro .ic{width:64px;height:64px;margin:22px auto 10px}
+.tro .nm{margin-top:auto;background:var(--g3);padding:14px 16px}
+.tro .nm small{display:block;font-size:12px;font-weight:700;text-transform:uppercase;opacity:.8}
+.tro .nm b{font-weight:900;text-transform:uppercase;font-size:18px;line-height:1.1}
+/* fórmula */
+.formula{background:var(--g);color:#fff}
+.formula .wrap{padding-top:clamp(36px,6vw,56px);padding-bottom:clamp(36px,6vw,56px)}
+.formula h2{color:#fff}
+.formula .eq{font:clamp(26px,6vw,44px)/1.15 Anton,Impact,sans-serif;margin:16px 0 8px}
+.formula p{color:#eef3e3;margin:0;max-width:640px}
+.formula a{color:#fff}
+/* calendário */
+.tl{list-style:none;padding:0;margin:28px 0 0;border-top:2px solid var(--line)}
+.tl li{padding:18px 4px;border-bottom:2px solid var(--line)}
+.tl b{display:block;color:var(--g2);font-weight:900;font-size:18px;text-transform:uppercase}
+.tl span{display:block;font-weight:800;text-transform:uppercase;font-size:16px;margin-top:2px}
+/* abas */
+.tabs{display:flex;gap:26px;overflow-x:auto;scrollbar-width:none;border-bottom:2px solid var(--line);margin:28px 0 0}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;background:none;border:0;padding:12px 0;font:800 15px Inter,sans-serif;text-transform:uppercase;color:var(--mut);cursor:pointer;border-bottom:4px solid transparent;margin-bottom:-2px;min-height:48px}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--g)}
+/* cards de atleta */
+.cards{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:26px}
+@media(min-width:760px){.cards{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ath{display:flex;flex-direction:column;border:0;padding:0;border-radius:16px;overflow:hidden;background:var(--g);color:#fff;text-align:left;cursor:pointer;font:inherit;box-shadow:0 8px 22px rgba(58,70,33,.14)}
+.av{width:100%;aspect-ratio:4/5;display:grid;place-items:center;font:52px Anton,sans-serif;color:rgba(255,255,255,.92);background:linear-gradient(160deg,#93a962,var(--g3))}
+.ath .nm{background:var(--g3);padding:14px 14px 16px;flex:1}
+.ath .nm b{display:block;font-weight:900;text-transform:uppercase;font-size:17px;line-height:1.15}
+.ath .nm small{display:block;font-weight:700;text-transform:uppercase;font-size:12px;opacity:.85;margin-top:4px;line-height:1.3}
+.empty{border:2px dashed var(--line);border-radius:16px;padding:22px;margin-top:26px;color:var(--txt)}
+.empty b{color:var(--ink);display:block;text-transform:uppercase;font-weight:900}
+.badge{display:inline-block;margin-top:8px;font-size:11px;font-weight:800;text-transform:uppercase;background:rgba(255,255,255,.18);padding:4px 8px;border-radius:4px}
+/* voto */
+.box{border:2px solid var(--line);border-radius:16px;padding:20px;margin-top:22px}
+.login{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+.login b{text-transform:uppercase;font-weight:900}
+.hint{font-size:14px;color:var(--mut);font-weight:500}
+.group{margin-top:34px}
+.ghead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ghead span{font-weight:800;font-size:13px;text-transform:uppercase;color:var(--g2)}
+.opts{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px}
+@media(min-width:760px){.opts{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.opt{position:relative;display:flex;flex-direction:column;padding:0;border:0;border-radius:16px;overflow:hidden;background:var(--g3);color:#fff;cursor:pointer;font:inherit;text-align:left;box-shadow:0 0 0 0 var(--g)}
+.opt .av{aspect-ratio:1/1;font-size:40px}
+.opt .nm{padding:12px 12px 14px}
+.opt .nm b{display:block;font-weight:900;text-transform:uppercase;font-size:15px;line-height:1.15}
+.opt .nm small{display:block;font-size:11px;font-weight:700;text-transform:uppercase;opacity:.85;margin-top:3px}
+.opt.sel{box-shadow:0 0 0 4px var(--g),0 10px 24px rgba(58,70,33,.3)}
+.opt.sel::before{content:"✓ Seu voto";position:absolute;top:10px;left:10px;background:#fff;color:var(--g3);font-weight:900;font-size:12px;text-transform:uppercase;padding:6px 10px;border-radius:6px;z-index:1}
+.voted{background:var(--soft);border-radius:16px;padding:20px;margin-top:16px}
+.voted b{text-transform:uppercase}
+/* resultados */
+.rk{margin-top:14px;border-top:2px solid var(--line)}
+.rr{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 2px;border-bottom:2px solid var(--line)}
+.rr .pl{font:24px Anton,sans-serif;color:var(--mut)}
+.rr.first .pl{color:var(--g2)}
+.rr .who b{text-transform:uppercase;font-weight:900}
+.rr .who small{display:block;color:var(--mut);font-size:13px;font-weight:600}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--g)}
+.rr .n{font:26px Anton,sans-serif;white-space:nowrap;text-align:right}
+.rr.first .n{color:var(--g2)}
+/* formulário */
+form{max-width:640px;display:grid;gap:18px;margin-top:26px}
+label{font-weight:700;display:grid;gap:6px;font-size:15px}
+label em{font-style:normal;color:var(--g2)}
+input,select,textarea{font:16px Inter,sans-serif;padding:13px 14px;border-radius:8px;border:2px solid var(--line);background:#fff;color:var(--ink);min-height:52px}
+input:focus,select:focus,textarea:focus{border-color:var(--g)}
+.chk{display:flex;gap:12px;align-items:flex-start;font-weight:600}
+.chk input{min-height:auto;width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--g)}
+fieldset{border:0;border-top:6px solid var(--g);padding:20px 0 0;margin:8px 0 0;display:grid;gap:16px}
+legend{font-weight:900;text-transform:uppercase;font-size:20px;padding:0 12px 0 0}
+/* regulamento */
+.reg{max-width:760px}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0}
+.toc a{color:var(--g3);text-decoration:none;font-size:13px;font-weight:800;text-transform:uppercase;padding:9px 13px;border-radius:6px;background:var(--soft)}
+.reg section{padding:26px 0;border-bottom:2px solid var(--line)}
+.reg h3{font-size:22px;margin-bottom:12px}
+.reg ol{padding-left:1.3em;margin:0;display:grid;gap:10px;color:var(--txt)}
+.reg li::marker{color:var(--g2);font-weight:800}
+.faq{display:grid;margin-top:24px;border-top:2px solid var(--line)}
+.faq details{border-bottom:2px solid var(--line)}
+.faq summary{cursor:pointer;font-weight:800;padding:18px 0;min-height:48px;list-style:none;display:flex;justify-content:space-between;gap:14px}
+.faq summary::after{content:"+";color:var(--g);font-weight:900;font-size:24px;line-height:1}
+.faq details[open] summary::after{content:"–"}
+.faq p{margin:0 0 18px;color:var(--txt)}
+.sug{display:inline-block;font-size:11px;font-weight:800;text-transform:uppercase;background:#fbf1cf;color:#7a5d12;padding:2px 7px;border-radius:4px;margin-left:4px}
+/* apoio */
+.spons{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:26px}
+@media(min-width:760px){.spons{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.slot{aspect-ratio:3/2;border:2px dashed var(--line);border-radius:12px;display:grid;place-items:center;color:var(--mut);font-weight:800;font-size:12px;text-transform:uppercase}
+/* modal */
+dialog{border:0;border-radius:20px;padding:0;max-width:520px;width:calc(100% - 28px);background:#fff;color:var(--ink);box-shadow:0 24px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(20,26,12,.6)}
+.mh{display:grid;grid-template-columns:110px minmax(0,1fr);background:var(--g3);color:#fff}
+.mh .av{aspect-ratio:auto;height:100%;min-height:140px;font-size:36px}
+.mh div.t{padding:18px}
+.mh small{font-size:12px;font-weight:800;text-transform:uppercase;opacity:.85}
+.mh h3{font-size:24px;margin:4px 0}
+.mb{padding:20px 22px 24px;display:grid;gap:12px}
+.mb dl{margin:0}
+.mb dt{font-size:12px;color:var(--g2);font-weight:800;text-transform:uppercase}
+.mb dd{margin:0 0 12px;color:var(--txt)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 4px;border-bottom:1px solid var(--line);font-size:14px}
+.card{border:2px solid var(--line);border-radius:16px;padding:20px;margin-top:14px}
+footer{background:var(--g3);color:#fff;padding:44px 0 56px;margin-top:40px}
+footer img{width:150px}
+footer p{color:#e6ecd8;font-size:14px;max-width:520px}
+footer a{color:#fff}
 .view{display:none}.view.on{display:block}
-@media(max-width:600px){.tl li{grid-template-columns:1fr;gap:2px}}
 </style>
 </head>
 <body>
-<div class="preview" id="demoBar" hidden>Modo demonstração · atletas, fotos e votos são de exemplo e nada é salvo</div>
-
-<header class="stage">
-  <div class="rays"></div>
-  <h1 class="ttl"><img class="logo" src="logo-branca.png" alt="Prêmio Winner's Melhores do Ano 2026"></h1>
-  <p class="sub">6 troféus, um por posição. Voto 100% popular. Inscrição gratuita. O vôlei amador masculino escolhe os melhores do ano.</p>
-  <div class="ctas" id="heroCtas"></div>
+<div class="demo" id="demoBar" hidden>Modo demonstração · atletas, fotos e votos são de exemplo e nada é salvo</div>
+<header class="top">
+  <div class="bar1">
+    <a class="brand" href="#inicio"><img src="logo-header.png" alt="Winner's"><span>Prêmio<br>Melhores<br>do Ano</span></a>
+    <button class="burger" id="burger" aria-label="Abrir menu" aria-expanded="false"><i></i><i></i><i></i></button>
+  </div>
+  <div class="strip"><div class="row" id="nav"></div><nav class="menu" id="menu" hidden></nav></div>
 </header>
-
-<nav><div class="row" id="nav"></div></nav>
+<div class="status"><div class="wrap"><p id="statusTxt"><b></b>Inscrições de 10 a 17/12 · voto 100% popular</p></div></div>
 
 <main>
 <!-- INÍCIO -->
 <section class="view" id="v-inicio">
-  <div class="band"><div class="wrap">
-    <img class="trophy" src="trofeu.png" alt="Troféu: estrela dourada sobre base verde com a logo Winner's e a posição gravadas">
-    <h2 style="text-align:center;margin-top:18px">Os 6 troféus</h2>
-    <div class="grid" style="margin-top:20px" id="posGrid"></div>
+  <div class="sec hero"><div class="wrap">
+    <span class="mark"></span>
+    <h1>Prêmio Winner's<br><em>Melhores do Ano 2026</em></h1>
+    <p class="lead">Seis troféus, um por posição, para os destaques do vôlei amador masculino. Quem escolhe é a torcida, com voto 100% popular. Inscrição gratuita.</p>
+    <div class="ctas" id="heroCtas"></div>
+    <div class="stage"><img src="trofeu.png" alt="Troféu: estrela dourada sobre base verde com a logo Winner's e a posição gravadas"><div class="cap"><b>O troféu</b><span>Estrela dourada · base verde Winner's · um por posição</span></div></div>
   </div></div>
-  <div class="band green"><div class="wrap">
-    <h2>Como funciona</h2>
-    <p class="lead">Quem foi MVP, destaque de partida ou seleção dos melhores em campeonato amador oficial de 2026 se inscreve. Cada posição tem até 16 atletas, divididos em grupos de 4. O 1º de cada grupo vai pra final. <a href="#regulamento">Leia o regulamento completo</a>.</p>
-    <div class="formula">Nota = (% na enquete do Instagram + % no site) ÷ 2</div>
-    <p class="lead">A enquete acontece nos stories do <a href="https://www.instagram.com/winnersvolei/">@winnersvolei</a>. Vote nos dois: cada um vale metade.</p>
+
+  <div class="sec"><div class="wrap">
+    <span class="mark"></span>
+    <h2>Os 6 troféus</h2>
+    <p class="lead">Um vencedor por posição. Vale para atletas de qualquer time.</p>
+    <div class="grid" id="posGrid"></div>
+  </div></div>
+
+  <div class="formula"><div class="wrap">
+    <h2>Como a nota é calculada</h2>
+    <div class="eq">(% enquete + % site) ÷ 2</div>
+    <p>Metade vem da enquete nos stories do <a href="https://www.instagram.com/winnersvolei/">@winnersvolei</a> e metade da votação aqui no site. Vote nos dois. <a href="#regulamento">Leia o regulamento</a>.</p>
+  </div></div>
+
+  <div class="sec"><div class="wrap">
+    <span class="mark"></span>
+    <h2>Calendário</h2>
+    <p class="lead">Quem foi MVP, destaque de partida ou seleção dos melhores em campeonato amador oficial de 2026 se inscreve. Até 16 por posição, em grupos de 4. O 1º de cada grupo vai pra final.</p>
     <ol class="tl" id="timeline"></ol>
   </div></div>
-  <div class="band" id="apoio"><div class="wrap" style="text-align:center">
+
+  <div class="sec" id="apoio"><div class="wrap">
+    <span class="mark"></span>
     <h2>Empresas apoiadoras</h2>
-    <p class="lead" style="margin-inline:auto">O Prêmio Winner's Melhores do Ano é feito com quem acredita no vôlei amador. Os apoiadores ajudam a fazer o prêmio acontecer e a levar os troféus até os vencedores.</p>
+    <p class="lead">O prêmio é feito com quem acredita no vôlei amador. Os apoiadores ajudam a levar os troféus até os vencedores e não interferem na votação.</p>
     <div class="spons"><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div><div class="slot">Sua marca aqui</div></div>
     <div class="ctas"><a class="btn pri" href="https://www.instagram.com/winnersvolei/">Quero ser apoiador</a></div>
-    <p class="hint">Chame no direct do @winnersvolei. Sua marca aparece no site, nas artes do prêmio e nos posts dos vencedores.</p>
   </div></div>
 </section>
 
 <!-- ATLETAS -->
-<section class="view" id="v-atletas"><div class="band"><div class="wrap">
+<section class="view" id="v-atletas"><div class="sec"><div class="wrap"><span class="mark"></span>
   <h2>Conheça os atletas</h2>
   <p class="lead">Toque no atleta pra ver a história dele e a conquista de 2026 que o trouxe até aqui.</p>
   <div class="tabs" id="tabsA"></div>
-  <div class="grid" id="athGrid"></div>
+  <div class="cards" id="athGrid"></div>
 </div></div></section>
 
 <!-- VOTAR -->
-<section class="view" id="v-votar"><div class="band"><div class="wrap">
+<section class="view" id="v-votar"><div class="sec"><div class="wrap"><span class="mark"></span>
   <h2>Votação</h2>
   <p class="lead">Escolha 1 atleta em cada grupo aberto. É um voto por conta Google em cada grupo, e não dá pra trocar depois. Vote também na enquete dos stories do @winnersvolei: cada canal vale metade da nota.</p>
   <div id="iab"></div>
-  <div class="card login" id="loginBox"></div>
+  <div class="box login" id="loginBox"></div>
   <div class="tabs" id="tabsV"></div>
   <div id="voteArea"></div>
 </div></div></section>
 
 <!-- RANKING -->
-<section class="view" id="v-ranking"><div class="band"><div class="wrap">
+<section class="view" id="v-ranking"><div class="sec"><div class="wrap"><span class="mark"></span>
   <h2>Resultados</h2>
   <p class="lead">Nota = (% na enquete do Instagram + % no site) ÷ 2. Cada grupo aparece aqui quando a votação dele fecha e o resultado é apurado.</p>
   <div class="tabs" id="tabsR"></div>
@@ -187,10 +259,10 @@ footer img{width:120px}
 </div></div></section>
 
 <!-- INSCRIÇÃO -->
-<section class="view" id="v-inscricao"><div class="band"><div class="wrap">
+<section class="view" id="v-inscricao"><div class="sec"><div class="wrap"><span class="mark"></span>
   <h2>Inscrição</h2>
   <p class="lead">Inscrição gratuita, até 17/12, 23h59. Não podem participar atletas federados nem quem jogou liga profissional em 2026. Limite de 16 por posição, por ordem de inscrição completa. Vale só conquista de 2026, em campeonato amador oficial de vôlei de quadra masculino, do sub-18 em diante.</p>
-  <div class="card login" id="inscLogin"></div>
+  <div class="box login" id="inscLogin"></div>
   <div id="inscStatus"></div>
   <form id="fInsc">
     <fieldset><legend>Atleta</legend>
@@ -227,12 +299,12 @@ footer img{width:120px}
 </div></div></section>
 
 <!-- ADMIN -->
-<section class="view" id="v-admin"><div class="band"><div class="wrap">
+<section class="view" id="v-admin"><div class="sec"><div class="wrap"><span class="mark"></span>
   <h2>Painel do organizador</h2>
   <div id="admArea"><p class="lead">Entre com o Gmail de administrador pra ver o painel.</p></div>
 </div></div></section>
 <!-- REGULAMENTO -->
-<section class="view" id="v-regulamento"><div class="band"><div class="wrap reg">
+<section class="view" id="v-regulamento"><div class="sec"><div class="wrap reg"><span class="mark"></span>
   <h2>Regulamento</h2>
   <p class="lead">Prêmio Winner's Melhores do Ano 2026. Ao se inscrever ou votar, você declara que leu e aceita estas regras. Itens marcados "a confirmar" estão em aprovação pela organização e serão fechados antes de 10/12.</p>
   <div class="toc">
@@ -341,7 +413,7 @@ footer img{width:120px}
   </ol></section>
 </div></div></section>
 <!-- DUVIDAS -->
-<section class="view" id="v-duvidas"><div class="band"><div class="wrap reg">
+<section class="view" id="v-duvidas"><div class="sec"><div class="wrap reg"><span class="mark"></span>
   <h2>Dúvidas frequentes</h2>
   <p class="lead">Não achou sua resposta? Veja o <a href="#regulamento">regulamento</a> ou chame no direct do <a href="https://www.instagram.com/winnersvolei/">@winnersvolei</a>.</p>
   <div class="faq"><details><summary>A inscrição é paga?</summary><p>Não. A inscrição e o voto são 100% gratuitos.</p></details><details><summary>Quem pode se inscrever?</summary><p>Atletas de vôlei de quadra masculino de qualquer categoria do sub-18 em diante, que foram MVP, destaque de partida ou seleção dos melhores em campeonato amador oficial em 2026. Técnicos: campeão, vice ou 3º lugar em 2026.</p></details><details><summary>Tenho menos de 18 anos. Posso participar?</summary><p>Pode, se jogar do sub-18 em diante. Na inscrição, o seu responsável precisa enviar a autorização (nome, CPF e assinatura).</p></details><details><summary>Atleta federado ou de liga profissional pode participar?</summary><p>Não. Quem foi federado em 2026 ou jogou qualquer liga profissional em 2026 (como a Superliga) não participa. O prêmio é só do vôlei amador.</p></details><details><summary>Preciso ser do Winner's?</summary><p>Não. O prêmio é aberto a atletas de qualquer time, e quem é do Winner's concorre nas mesmas condições.</p></details><details><summary>O que conta como campeonato oficial?</summary><p>Campeonato com organizador identificado, tabela ou regulamento público e premiação individual divulgada pelo organizador. Amistoso, festival sem premiação e jogo interno não contam.</p></details><details><summary>Fui destaque em 2025. Vale?</summary><p>Não. Só contam conquistas de 2026.</p></details><details><summary>Que comprovação eu mando?</summary><p>Print ou link da arte ou post oficial do organizador, mostrando seu nome ou foto, o campeonato, o reconhecimento e que foi em 2026.</p></details><details><summary>Posso indicar um amigo?</summary><p>Pode. Ele vai ser avisado e precisa confirmar que aceita participar em até 48 horas.</p></details><details><summary>Joguei em duas posições. Em qual me inscrevo?</summary><p>Na posição em que recebeu o reconhecimento. Se recebeu em mais de uma, escolha uma: cada pessoa concorre em uma posição só.</p></details><details><summary>E se a minha posição já tiver 16 inscritos?</summary><p>Você entra na fila de espera. Se algum inscrito for recusado ou desistir até 18/12, a vaga passa para o próximo da fila.</p></details><details><summary>Por que preciso seguir o @winnersvolei e compartilhar o anúncio?</summary><p>É o que mantém o prêmio de graça e crescendo. E é lá que acontece metade da votação.</p></details><details><summary>Como eu voto?</summary><p>Em dois lugares: na enquete dos stories do @winnersvolei e aqui no site. Cada um vale metade da nota, então vote nos dois.</p></details><details><summary>Por que o site pede login do Google?</summary><p>Só pra garantir um voto por pessoa. Seu e-mail não aparece em lugar nenhum e é apagado depois do prêmio.</p></details><details><summary>Posso mudar meu voto?</summary><p>Não. Depois de confirmado, o voto no site fica valendo. Na enquete, vale o que o Instagram permitir.</p></details><details><summary>Como a nota é calculada?</summary><p>Nota = (% na enquete + % no site) ÷ 2. Quem tem 40% na enquete e 60% no site fica com 50%.</p></details><details><summary>E se der empate?</summary><p>Desempata quem tiver mais % na enquete. Persistindo, quem tiver mais votos somados. Se ainda empatar, sai uma nova enquete de 12 horas só entre os empatados.</p></details><details><summary>Posso pedir voto pros amigos?</summary><p>Pode e deve. Repostar, divulgar e fazer campanha é liberado. Só é proibido comprar voto, usar robô ou conta falsa.</p></details><details><summary>Acho que houve fraude. O que faço?</summary><p>Mande direct pro @winnersvolei em até 24 horas depois da divulgação do resultado, com prints ou links. A resposta sai em até 48 horas.</p></details><details><summary>Quando sai o resultado?</summary><p>Um vencedor por dia, de 11 a 16 de janeiro de 2027, às 18h, no @winnersvolei.</p></details><details><summary>Como recebo o troféu?</summary><p>A entrega é gratuita. A organização combina com cada vencedor a melhor forma de entrega. Depois do anúncio, é só responder o direct do @winnersvolei em até 7 dias.</p></details><details><summary>Pago alguma coisa pelo troféu ou pela entrega?</summary><p>Não. O troféu e a entrega são gratuitos.</p></details><details><summary>Minha empresa pode apoiar o prêmio?</summary><p>Pode! Chame no direct do @winnersvolei. A marca aparece no site, nas artes e nos posts dos vencedores. Apoiador não interfere na votação.</p></details><details><summary>Tem prêmio em dinheiro?</summary><p>Não. O prêmio é o troféu e o reconhecimento da comunidade do vôlei.</p></details></div>
@@ -350,10 +422,10 @@ footer img{width:120px}
 
 <dialog id="dlg"></dialog>
 
-<footer>
-  <img src="logo-branca.png" alt=""><p>Prêmio Winner's Melhores do Ano é uma realização do <a href="https://www.instagram.com/winnersvolei/">@winnersvolei</a>, aberto a todos os times. <a href="#inicio" onclick="setTimeout(()=>document.getElementById('apoio').scrollIntoView(),50)">Seja apoiador</a>.</p>
-</footer>
-
+<footer><div class="wrap">
+  <img src="logo-branca.png" alt="Prêmio Winner's Melhores do Ano 2026">
+  <p>O Prêmio Winner's Melhores do Ano é uma realização do <a href="https://www.instagram.com/winnersvolei/">@winnersvolei</a>, aberto a atletas de todos os times. <a href="#regulamento">Regulamento</a> · <a href="#duvidas">Dúvidas</a> · <a href="#inicio" id="ftApoio">Seja apoiador</a></p>
+</div></footer>
 <script src="config.js"></script>
 <script type="module" src="app.js"></script>
 </body>
