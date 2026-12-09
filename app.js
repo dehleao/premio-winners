@@ -226,6 +226,12 @@ function drawR() {
   $('rankArea').innerHTML = G.length ? G.map(g => `<div class="group"><div class="ghead"><h3>${FASES[g.fase]}${g.fase === 'final' ? '' : ' · ' + esc(nomeG(g))}</h3><span>${g.fase === 'final' ? '1º = vencedor' : g.fase === 'quartas' ? 'Vencedor do duelo avança' : 'Os 2 primeiros passam'}</span></div><div class="rk">${notas(g).map((r, i) => { const a = atleta(r.id); return `<div class="rr ${i < passam(g) ? 'first' : ''}"><span class="pl">${i + 1}º</span><div class="who"><b>${esc(a.nome)}</b><small>${esc(a.time)}${g.fase === 'final' ? ` · Enquete ${pct(r.pe)} · Site ${pct(r.ps)}` : ' · Enquete'}</small><div class="bar"><i style="width:${r.n.toFixed(1)}%"></i></div></div><span class="n">${pct(r.n)}</span></div>`; }).join('')}</div></div>`).join('')
     : `<div class="empty"><b>Ainda não há resultado de ${posN(S.tabR)}.</b>Os resultados aparecem aqui ao fim de cada votação.</div>`;
 }
+function drawCont() {
+  document.querySelectorAll('[data-pc]').forEach(el => {
+    const id = el.dataset.pc, n = S.atletas.filter(x => x.pos === id).length;
+    el.innerHTML = id === 'tecnico' ? `${n} · sem limite` : `${Math.min(n, 20)}/20 atletas${n >= 20 ? ' · data de votação em breve' : ''}<span class="bar"><i style="width:${Math.min(n, 20) * 5}%"></i></span>`;
+  });
+}
 function drawStatus() {
   $('statusTxt').innerHTML = '<b></b>' + (S.cfg.inscricoes ? 'Inscrições abertas · gratuitas' : S.grupos.some(g => g.aberto && g.fase === 'final') ? 'Final aberta · vote aqui e no Instagram' : 'Inscrições em breve · voto 100% popular');
 }
@@ -503,8 +509,8 @@ function hero3d() {
 (async () => {
   const ICON = '<svg class="ic" viewBox="0 0 64 64"><defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b8"/><stop offset=".5" stop-color="#e6c35c"/><stop offset="1" stop-color="#b8902f"/></linearGradient></defs><path fill="url(#gg)" stroke="#8a6a14" stroke-width="1.5" stroke-linejoin="round" d="M32 4l8 17 18 2-13 12 4 18-17-9-17 9 4-18L6 23l18-2z"/><rect x="18" y="54" width="28" height="7" rx="2" fill="#81974F"/></svg>';
   $('heroCtas').innerHTML = `<a class="btn pri" href="#votar">Votar</a><a class="btn sec" href="#inscricao">Inscrever atleta</a>`;
-  $('posGrid').innerHTML = POS.map(p => `<div class="tro">${ICON}<div class="nm"><small>Melhor</small><b>${p.n}</b></div></div>`).join('');
-  const TL = [['Em breve', 'Inscrições abertas no site · até 20 por posição'], ['Depois das inscrições', 'Lista dos participantes e sorteio dos grupos'], ['1ª fase · 48h', 'Grupos de 4 na enquete dos stories · passam 2'], ['Quartas · 48h', 'Duelos 1 contra 1 na enquete · os 4 melhores vencedores avançam'], ['Final · 48h', '4 finalistas · voto no site + enquete'], ['Revelação', 'Um troféu por dia, às 18h, no @winnersvolei']];
+  $('posGrid').innerHTML = POS.map(p => `<div class="tro">${ICON}<div class="nm"><small>Melhor</small><b>${p.n}</b><span class="cnt" data-pc="${p.id}"></span></div></div>`).join('');
+  const TL = [['Em breve', 'Inscrições abertas no site · até 20 por posição'], ['Posição com 20 atletas', 'Começa a divulgação da data de votação daquela posição'], ['Antes da votação', 'Lista dos participantes e sorteio dos grupos'], ['1ª fase · 48h', 'Grupos de 4 na enquete dos stories · passam 2'], ['Quartas · 48h', 'Duelos 1 contra 1 na enquete · os 4 melhores vencedores avançam'], ['Final · 48h', '4 finalistas · voto no site + enquete'], ['Revelação', 'Um troféu por dia, às 18h, no @winnersvolei']];
   $('timeline').innerHTML = TL.map(([d, t]) => `<li><b>${d}</b><span>${t}</span></li>`).join('');
   drawNav(); bindForm(); bindTime(); inAppWarn(); carrossel(); efeitos(); hero3d();
   $('burger').onclick = () => toggleMenu($('menu').hidden);
@@ -513,7 +519,7 @@ function hero3d() {
   catch (e) { API = demoAPI(); }
   if (API.demo) $('demoBar').hidden = false;
   try { [S.cfg, S.atletas, S.grupos] = await Promise.all([API.config(), API.atletas(), API.grupos()]); } catch (e) { console.error(e); }
-  drawA(); drawV(); drawR(); drawI(); drawStatus();
+  drawA(); drawV(); drawR(); drawI(); drawStatus(); drawCont();
   API.onAuth(async u => {
     S.user = u; S.votos = {}; S.insc = null; S.time = undefined; A.lista = null;
     if (u) { try { (await API.meusVotos(u.uid)).forEach(v => S.votos[v.g] = v.a); } catch (e) { } }
