@@ -320,7 +320,7 @@ img,video,canvas,svg{max-width:100%}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:24px}
 .tcard{display:flex;gap:14px;align-items:center;padding:14px 16px;border-radius:14px;text-decoration:none;color:var(--ink);background:rgba(255,255,255,.6);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(129,151,79,.22);box-shadow:0 10px 30px rgba(58,70,33,.08);transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
 @media(hover:hover){a.tcard:hover{transform:translateY(-3px);box-shadow:0 16px 30px rgba(58,70,33,.18)}}
-.tav{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font:900 18px Inter,sans-serif;color:#fff;background:linear-gradient(135deg,var(--g),var(--g3));box-shadow:inset 0 0 0 2px rgba(226,185,78,.6)}
+.tav{flex:none;width:52px;height:52px;border-radius:50%;object-fit:cover;background-color:#fff;display:grid;place-items:center;font:900 18px Inter,sans-serif;color:#fff;background:linear-gradient(135deg,var(--g),var(--g3));box-shadow:inset 0 0 0 2px rgba(226,185,78,.6)}
 .tinfo{display:flex;flex-direction:column;min-width:0}.tinfo b{font-weight:900;text-transform:uppercase;font-size:16px;line-height:1.15}.tinfo small{color:var(--mut);font-size:13px;overflow-wrap:anywhere}.tinfo .tpos{color:var(--g2);font-weight:700;margin-top:2px}
 .view{display:none}.view.on{display:block}
 </style>
@@ -435,6 +435,7 @@ img,video,canvas,svg{max-width:100%}
       <label>Nome do time <em>*</em><input required name="nome" maxlength="60"><span class="hint">Escreva o nome oficial, igual ao Instagram do time. Não dá pra cadastrar dois times com o mesmo nome.</span></label>
       <label>@ do time no Instagram <em>*</em><input required name="ig" maxlength="40" placeholder="@seutime"></label>
       <label>Cidade <em>*</em><input required name="cidade" maxlength="60"></label>
+      <label>Logo do time <em>*</em><input required type="file" accept="image/*" name="logo"><span class="hint">Aparece no site, na lista de times participantes. Pode ser print do perfil do time.</span></label>
     </fieldset>
     <label class="chk"><input type="checkbox" required> <span>Sou responsável pelo time e li o <a href="#regulamento">regulamento</a>.</span></label>
     <button class="btn pri" type="submit" id="tBtn">Cadastrar time</button>

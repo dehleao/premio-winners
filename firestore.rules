@@ -37,7 +37,7 @@ service cloud.firestore {
       allow get: if admin() || (logado() && request.auth.uid == uid);
       allow list: if admin();
       allow create: if logado() && request.auth.uid == uid && aberto()
-        && request.resource.data.keys().hasOnly(['respNome', 'respFunc', 'respZap', 'respIg', 'nome', 'ig', 'cidade', 'camps', 'key', 'email', 'uid', 'status', 't'])
+        && request.resource.data.keys().hasOnly(['respNome', 'respFunc', 'respZap', 'respIg', 'nome', 'ig', 'cidade', 'logo', 'key', 'email', 'uid', 'status', 't'])
         && request.resource.data.uid == uid
         && request.resource.data.status == 'pendente'
         && request.resource.data.t == request.time

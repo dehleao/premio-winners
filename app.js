@@ -171,6 +171,7 @@ const gOf = id => S.grupos.filter(g => g.atletas.includes(id)).sort(ordemG).pop(
 
 /* ---------- atletas ---------- */
 function drawA() {
+  if (typeof drawTimes === 'function' && $('timesGrid')) { drawCont(); drawTimes(); }
   tabs($('tabsA'), S.tabA, p => { S.tabA = p; drawA(); });
   const L = S.atletas.filter(a => a.pos === S.tabA).sort((a, b) => a.nome.localeCompare(b.nome));
   $('athGrid').innerHTML = L.length ? L.map(a => `<button class="ath" data-id="${esc(a.id)}">${avatar(a)}<span class="nm"><b>${esc(a.nome)}</b><small>${esc(sub(a, gOf(a.id)))}</small></span></button>`).join('')
@@ -234,12 +235,12 @@ function drawCont() {
 }
 function drawTimes() {
   const M = new Map();
-  S.atletas.forEach(x => { if (!x.time) return; const k = timeKey(x.time); const t = M.get(k) || { nome: x.time, ig: x.timeIg || '', cid: x.timeCid || '', pos: [] }; if (!t.ig && x.timeIg) t.ig = x.timeIg; if (!t.cid && x.timeCid) t.cid = x.timeCid; t.pos.push(x.pos); M.set(k, t); });
+  S.atletas.forEach(x => { if (!x.time) return; const k = timeKey(x.time); const t = M.get(k) || { nome: x.time, ig: x.timeIg || '', logo: img(x.timeLogo), pos: [] }; if (!t.ig && x.timeIg) t.ig = x.timeIg; if (!t.logo && img(x.timeLogo)) t.logo = x.timeLogo; t.pos.push(x.pos); M.set(k, t); });
   const L = [...M.values()].sort((a, b) => b.pos.length - a.pos.length || a.nome.localeCompare(b.nome, 'pt'));
   $('timesSec').hidden = !L.length;
   const ini = n => n.replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(w => w.length > 2 || /\d/.test(w)).slice(0, 2).map(w => w[0]).join('').toUpperCase() || n.slice(0, 2).toUpperCase();
   $('timesN').textContent = L.length ? `${L.length} time${L.length > 1 ? 's' : ''} com atletas confirmados.` : '';
-  $('timesGrid').innerHTML = L.map(t => { const ig = t.ig.replace(/^@/, ''); const tag = ig ? 'a' : 'div'; return `<${tag} class="tcard"${ig ? ` href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener"` : ''}><span class="tav">${esc(ini(t.nome))}</span><span class="tinfo"><b>${esc(t.nome)}</b><small>${[t.cid, ig ? '@' + ig : ''].filter(Boolean).map(esc).join(' · ')}</small><small class="tpos">${t.pos.length} atleta${t.pos.length > 1 ? 's' : ''} · ${POS.filter(p => t.pos.includes(p.id)).map(p => p.n).join(', ')}</small></span></${tag}>`; }).join('');
+  $('timesGrid').innerHTML = L.map(t => { const ig = t.ig.replace(/^@/, ''); const tag = ig ? 'a' : 'div'; return `<${tag} class="tcard"${ig ? ` href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener"` : ''}>${t.logo ? `<img class="tav" src="${t.logo}" alt="Logo ${esc(t.nome)}" loading="lazy">` : `<span class="tav">${esc(ini(t.nome))}</span>`}<span class="tinfo"><b>${esc(t.nome)}</b>${ig ? `<small>@${esc(ig)}</small>` : ''}<small class="tpos">${t.pos.length} atleta${t.pos.length > 1 ? 's' : ''} · ${POS.filter(p => t.pos.includes(p.id)).map(p => p.n).join(', ')}</small></span></${tag}>`; }).join('');
 }
 function drawStatus() {
   $('statusTxt').innerHTML = '<b></b>' + (S.cfg.inscricoes ? 'Inscrições abertas · gratuitas' : S.grupos.some(g => g.aberto && g.fase === 'final') ? 'Final aberta · vote aqui e no Instagram' : 'Inscrições em breve · voto 100% popular');
@@ -339,8 +340,10 @@ function bindTime() {
     if (!d.key) { toast(msg, 'Confira o nome do time.'); return; }
     btn.disabled = true;
     try {
+      d.logo = await compress(f.logo.files[0], 240, .85);
       if (await API.nomeUsado(d.key)) { toast(msg, `Já existe um time cadastrado com o nome "${d.nome}". Cada time tem um só responsável. Se o seu time foi cadastrado por outra pessoa, chame no Fale conosco.`); btn.disabled = false; return; }
-      await API.cadastrarTime(S.user.uid, d);
+      try { await API.cadastrarTime(S.user.uid, d); }
+      catch (e1) { if (!String(e1.message || e1).includes('permission')) throw e1; const { logo, ...sem } = d; await API.cadastrarTime(S.user.uid, sem); } // regras antigas sem o campo logo
       S.time = { ...d, uid: S.user.uid, status: 'pendente' }; f.reset(); toast(msg, ''); drawI(); $('inscStatus').scrollIntoView({ behavior: 'smooth' });
     } catch (err) { toast(msg, String(err.message || err).includes('permission') ? (S.cfg.inscricoes ? 'Não deu pra cadastrar: esta conta já tem um time ou o nome já foi usado. Chame no Fale conosco.' : 'As inscrições estão fechadas.') : 'Falhou o envio. Confira a conexão e tente de novo.'); }
     btn.disabled = false;
@@ -365,7 +368,7 @@ async function admCfg(el) {
 async function admTimes(el) {
   if (!A.times) A.times = await API.times();
   const T = A.times, n = s => T.filter(t => t.status === s).length;
-  el.innerHTML = `<p><b>${n('aprovado')} aprovados · ${n('pendente')} em análise · ${n('recusado')} recusados</b> <button class="btn sec" id="recT" style="min-height:36px;padding:0 14px">Recarregar</button></p>` + (T.length ? T.map((t, k) => `<div class="card" style="margin-top:10px"><b>${k + 1}. ${esc(t.nome)}</b> · ${esc(t.ig)} · ${esc(t.cidade)}${t.camps ? `<br><small>Campeonatos: ${esc(t.camps)}</small>` : ''}<br><small>Responsável: ${esc(t.respNome)} (${esc(t.respFunc)}) · ${esc(t.respIg)} · WhatsApp ${esc(t.respZap)} · ${esc(t.email)}</small>${T.some(o => o !== t && o.status !== 'recusado' && timeSolto(o.nome) && timeSolto(o.nome) === timeSolto(t.nome)) ? '<br><small style="color:#b3261e"><b>⚠ Nome parecido com outro time cadastrado.</b> Confira se não é o mesmo time.</small>' : ''}<br><span class="badge">${esc(t.status)}${t.motivo ? ': ' + esc(t.motivo) : ''}</span><div class="ctas" style="margin:8px 0 0;justify-content:flex-start">${t.status !== 'aprovado' ? `<button class="btn pri" data-tap="${esc(t.id)}">Aprovar time</button>` : ''}${t.status !== 'recusado' ? `<button class="btn sec" data-trc="${esc(t.id)}">Recusar</button>` : ''}</div></div>`).join('') : '<p class="hint">Nenhum time cadastrado ainda.</p>');
+  el.innerHTML = `<p><b>${n('aprovado')} aprovados · ${n('pendente')} em análise · ${n('recusado')} recusados</b> <button class="btn sec" id="recT" style="min-height:36px;padding:0 14px">Recarregar</button></p>` + (T.length ? T.map((t, k) => `<div class="card" style="margin-top:10px">${img(t.logo) ? `<img src="${img(t.logo)}" alt="" style="width:64px;height:64px;object-fit:contain;border-radius:50%;background:#fff;float:right">` : ''}<b>${k + 1}. ${esc(t.nome)}</b> · ${esc(t.ig)} · ${esc(t.cidade)}${t.camps ? `<br><small>Campeonatos: ${esc(t.camps)}</small>` : ''}<br><small>Responsável: ${esc(t.respNome)} (${esc(t.respFunc)}) · ${esc(t.respIg)} · WhatsApp ${esc(t.respZap)} · ${esc(t.email)}</small>${T.some(o => o !== t && o.status !== 'recusado' && timeSolto(o.nome) && timeSolto(o.nome) === timeSolto(t.nome)) ? '<br><small style="color:#b3261e"><b>⚠ Nome parecido com outro time cadastrado.</b> Confira se não é o mesmo time.</small>' : ''}<br><span class="badge">${esc(t.status)}${t.motivo ? ': ' + esc(t.motivo) : ''}</span><div class="ctas" style="margin:8px 0 0;justify-content:flex-start">${t.status !== 'aprovado' ? `<button class="btn pri" data-tap="${esc(t.id)}">Aprovar time</button>` : ''}${t.status !== 'recusado' ? `<button class="btn sec" data-trc="${esc(t.id)}">Recusar</button>` : ''}</div></div>`).join('') : '<p class="hint">Nenhum time cadastrado ainda.</p>');
   $('recT').onclick = () => { A.times = null; drawAdmin(); };
   el.querySelectorAll('[data-tap]').forEach(b => b.onclick = async () => { const t = T.find(x => x.id === b.dataset.tap); b.disabled = true; await API.setTime(t.id, { status: 'aprovado', motivo: '' }); t.status = 'aprovado'; t.motivo = ''; drawAdmin(); });
   el.querySelectorAll('[data-trc]').forEach(b => b.onclick = () => {
@@ -388,7 +391,7 @@ async function admInsc(el) {
   el.querySelectorAll('[data-ap]').forEach(b => b.onclick = async () => {
     const i = A.lista.find(x => x.id === b.dataset.ap); b.disabled = true;
     if (!A.times) A.times = await API.times().catch(() => []); const tm = A.times.find(t => t.id === i.uid) || {};
-    await API.salvarAtleta({ id: i.id, nome: i.nome, ig: i.ig, pos: i.pos, time: i.time, timeIg: tm.ig || '', timeCid: tm.cidade || '', desde: i.desde, hist: i.hist, conq: i.conq + ' · ' + i.camp, orgulho: i.orgulho, curio: i.curio, cred: i.cred, foto: img(i.foto) ? await compress(i.foto, 380, .78) : '' });
+    await API.salvarAtleta({ id: i.id, nome: i.nome, ig: i.ig, pos: i.pos, time: i.time, timeIg: tm.ig || '', timeCid: tm.cidade || '', timeLogo: img(tm.logo) ? await compress(tm.logo, 160, .82) : '', desde: i.desde, hist: i.hist, conq: i.conq + ' · ' + i.camp, orgulho: i.orgulho, curio: i.curio, cred: i.cred, foto: img(i.foto) ? await compress(i.foto, 380, .78) : '' });
     await API.setStatus(i.id, 'aprovado'); i.status = 'aprovado'; S.atletas = await API.atletas(); drawA(); drawAdmin();
   });
   el.querySelectorAll('[data-rc]').forEach(b => b.onclick = () => {
