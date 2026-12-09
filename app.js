@@ -73,7 +73,7 @@ function demoAPI() {
       const ids = [];
       for (let i = 0; i < 4; i++) {
         const k = gi * 4 + i, nome = NOMES[(pi * 5 + k) % 16] + ' ' + SOBR[(pi * 3 + k * 7) % 12], id = p.id + k;
-        atl.push({ id, nome, pos: p.id, time: TIMES[(k + pi) % 6], ig: '@exemplo', desde: 2008 + Math.floor(rnd() * 14), conq: p.id === 'tecnico' ? 'Técnico do Time Exemplo em 2026' : ['MVP da Copa Exemplo 2026', 'Seleção do Torneio Exemplo 2026', 'Destaque da final da Liga Exemplo 2026'][k % 3], hist: 'Começou no vôlei da escola, passou por três times amadores e hoje é peça-chave do time. Texto de exemplo.', orgulho: 'Título invicto no 1º semestre (exemplo)' });
+        atl.push({ id, nome, pos: p.id, time: TIMES[(k + pi) % 6], timeCid: TIMES[(k + pi) % 6].replace('Time Exemplo ', '').replace('SP', 'São Paulo').replace('ABC', 'Santo André'), ig: '@exemplo', desde: 2008 + Math.floor(rnd() * 14), conq: p.id === 'tecnico' ? 'Técnico do Time Exemplo em 2026' : ['MVP da Copa Exemplo 2026', 'Seleção do Torneio Exemplo 2026', 'Destaque da final da Liga Exemplo 2026'][k % 3], hist: 'Começou no vôlei da escola, passou por três times amadores e hoje é peça-chave do time. Texto de exemplo.', orgulho: 'Título invicto no 1º semestre (exemplo)' });
         ids.push(id);
       }
       const enquete = {}; ids.forEach(i => { enquete[i] = Math.round(rnd() * 700 + 80); });
@@ -232,6 +232,15 @@ function drawCont() {
     el.innerHTML = id === 'tecnico' ? `${n} · sem limite` : `${Math.min(n, 20)}/20 atletas${n >= 20 ? ' · data de votação em breve' : ''}<span class="bar"><i style="width:${Math.min(n, 20) * 5}%"></i></span>`;
   });
 }
+function drawTimes() {
+  const M = new Map();
+  S.atletas.forEach(x => { if (!x.time) return; const k = timeKey(x.time); const t = M.get(k) || { nome: x.time, ig: x.timeIg || '', cid: x.timeCid || '', pos: [] }; if (!t.ig && x.timeIg) t.ig = x.timeIg; if (!t.cid && x.timeCid) t.cid = x.timeCid; t.pos.push(x.pos); M.set(k, t); });
+  const L = [...M.values()].sort((a, b) => b.pos.length - a.pos.length || a.nome.localeCompare(b.nome, 'pt'));
+  $('timesSec').hidden = !L.length;
+  const ini = n => n.replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(w => w.length > 2 || /\d/.test(w)).slice(0, 2).map(w => w[0]).join('').toUpperCase() || n.slice(0, 2).toUpperCase();
+  $('timesN').textContent = L.length ? `${L.length} time${L.length > 1 ? 's' : ''} com atletas confirmados.` : '';
+  $('timesGrid').innerHTML = L.map(t => { const ig = t.ig.replace(/^@/, ''); const tag = ig ? 'a' : 'div'; return `<${tag} class="tcard"${ig ? ` href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener"` : ''}><span class="tav">${esc(ini(t.nome))}</span><span class="tinfo"><b>${esc(t.nome)}</b><small>${[t.cid, ig ? '@' + ig : ''].filter(Boolean).map(esc).join(' · ')}</small><small class="tpos">${t.pos.length} atleta${t.pos.length > 1 ? 's' : ''} · ${POS.filter(p => t.pos.includes(p.id)).map(p => p.n).join(', ')}</small></span></${tag}>`; }).join('');
+}
 function drawStatus() {
   $('statusTxt').innerHTML = '<b></b>' + (S.cfg.inscricoes ? 'Inscrições abertas · gratuitas' : S.grupos.some(g => g.aberto && g.fase === 'final') ? 'Final aberta · vote aqui e no Instagram' : 'Inscrições em breve · voto 100% popular');
 }
@@ -378,7 +387,8 @@ async function admInsc(el) {
   el.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { const i = A.lista.find(x => x.id === b.dataset.ver), d = $('dlg'); d.innerHTML = `<div class="mb">${['prova', 'aut', 'foto'].filter(k => img(i[k])).map(k => `<b>${{ prova: 'Comprovação', aut: 'Autorização do responsável', foto: 'Foto' }[k]}</b><img src="${img(i[k])}" alt="" style="width:100%;border-radius:10px">`).join('')}<button class="btn sec" id="dClose">Fechar</button></div>`; d.showModal(); $('dClose').onclick = () => d.close(); });
   el.querySelectorAll('[data-ap]').forEach(b => b.onclick = async () => {
     const i = A.lista.find(x => x.id === b.dataset.ap); b.disabled = true;
-    await API.salvarAtleta({ id: i.id, nome: i.nome, ig: i.ig, pos: i.pos, time: i.time, desde: i.desde, hist: i.hist, conq: i.conq + ' · ' + i.camp, orgulho: i.orgulho, curio: i.curio, cred: i.cred, foto: img(i.foto) ? await compress(i.foto, 380, .78) : '' });
+    if (!A.times) A.times = await API.times().catch(() => []); const tm = A.times.find(t => t.id === i.uid) || {};
+    await API.salvarAtleta({ id: i.id, nome: i.nome, ig: i.ig, pos: i.pos, time: i.time, timeIg: tm.ig || '', timeCid: tm.cidade || '', desde: i.desde, hist: i.hist, conq: i.conq + ' · ' + i.camp, orgulho: i.orgulho, curio: i.curio, cred: i.cred, foto: img(i.foto) ? await compress(i.foto, 380, .78) : '' });
     await API.setStatus(i.id, 'aprovado'); i.status = 'aprovado'; S.atletas = await API.atletas(); drawA(); drawAdmin();
   });
   el.querySelectorAll('[data-rc]').forEach(b => b.onclick = () => {
@@ -475,7 +485,7 @@ function efeitos() {
   if (calmo.matches || !('IntersectionObserver' in window)) return;
   document.documentElement.classList.add('js-rv');
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px', threshold: .08 });
-  const SEL = '.view.on .mark,.view.on h2,.view.on .lead,.view.on .stage,.view.on .tro,.view.on .tl li,.view.on .ath,.view.on .opt,.view.on .marquee,.view.on .eqbox,.view.on .reg section,.view.on .faq details,.view.on .rr,.view.on .box,.view.on .empty,.view.on .voted,.view.on fieldset';
+  const SEL = '.view.on .tcard,.view.on .mark,.view.on h2,.view.on .lead,.view.on .stage,.view.on .tro,.view.on .tl li,.view.on .ath,.view.on .opt,.view.on .marquee,.view.on .eqbox,.view.on .reg section,.view.on .faq details,.view.on .rr,.view.on .box,.view.on .empty,.view.on .voted,.view.on fieldset';
   const scan = () => {
     document.querySelectorAll(SEL).forEach(el => {
       if (el.classList.contains('rv')) return;
@@ -520,7 +530,7 @@ function hero3d() {
   catch (e) { API = demoAPI(); }
   if (API.demo) $('demoBar').hidden = false;
   try { [S.cfg, S.atletas, S.grupos] = await Promise.all([API.config(), API.atletas(), API.grupos()]); } catch (e) { console.error(e); }
-  drawA(); drawV(); drawR(); drawI(); drawStatus(); drawCont(); TLdraw();
+  drawA(); drawV(); drawR(); drawI(); drawStatus(); drawCont(); TLdraw(); drawTimes();
   API.onAuth(async u => {
     S.user = u; S.votos = {}; S.insc = null; S.time = undefined; A.lista = null;
     if (u) { try { (await API.meusVotos(u.uid)).forEach(v => S.votos[v.g] = v.a); } catch (e) { } }
