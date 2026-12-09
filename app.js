@@ -118,7 +118,7 @@ function drawNav() {
   $('menu').querySelectorAll('a').forEach(a => a.onclick = () => toggleMenu(false));
   route();
 }
-function toggleMenu(open) { $('menu').hidden = !open; $('burger').setAttribute('aria-expanded', String(open)); }
+function toggleMenu(open) { $('menu').hidden = !open; $('burger').setAttribute('aria-expanded', String(open)); $('burger').setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu'); }
 function route() {
   const h = (location.hash || '#inicio').slice(1);
   const ok = VIEWS.some(x => x[0] === h) || h === 'admin';
