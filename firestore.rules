@@ -28,34 +28,59 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
-    // Inscrição: o id é um código embaralhado (PBKDF2) do CPF do atleta, então o mesmo atleta
-    // não entra duas vezes (criar em cima de um id que já existe é bloqueado). O CPF em si nunca é salvo.
-    // Uma conta pode inscrever vários atletas; dados pessoais só quem enviou e o admin veem.
-    match /inscricoes/{id} {
-      allow get, list: if admin() || (logado() && resource.data.uid == request.auth.uid);
-      allow create: if logado()
-        && id.matches('^[0-9a-f]{64}$')
-        && request.resource.data.uid == request.auth.uid
+    function aberto() { return get(/databases/$(database)/documents/config/premio).data.inscricoes == true; }
+    function meuTime() { return get(/databases/$(database)/documents/times/$(request.auth.uid)).data; }
+
+    // Time: 1 cadastro por conta Google (id = uid do responsável). O nome do time não se repete
+    // (nomesTimes/{nome-normalizado}, criado junto). Só o admin aprova ou recusa.
+    match /times/{uid} {
+      allow get: if admin() || (logado() && request.auth.uid == uid);
+      allow list: if admin();
+      allow create: if logado() && request.auth.uid == uid && aberto()
+        && request.resource.data.keys().hasOnly(['respNome', 'respFunc', 'respZap', 'respIg', 'nome', 'ig', 'cidade', 'camps', 'key', 'email', 'uid', 'status', 't'])
+        && request.resource.data.uid == uid
         && request.resource.data.status == 'pendente'
         && request.resource.data.t == request.time
-        && get(/databases/$(database)/documents/config/premio).data.inscricoes == true
-        // máximo 1 atleta por time em cada posição: a vaga do time é criada junto, e não pode já existir
-        && request.resource.data.vaga == request.resource.data.pos + '__' + request.resource.data.timeKey
+        && !exists(/databases/$(database)/documents/nomesTimes/$(request.resource.data.key))
+        && getAfter(/databases/$(database)/documents/nomesTimes/$(request.resource.data.key)).data.uid == uid;
+      allow update, delete: if admin();
+    }
+    match /nomesTimes/{k} {
+      allow get: if true;
+      allow list: if admin();
+      allow create: if logado() && aberto()
+        && request.resource.data.keys().hasOnly(['uid', 't'])
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/times/$(request.auth.uid)).data.key == k;
+      allow update, delete: if admin();
+    }
+
+    // Indicação de atleta: só o responsável de um time APROVADO. O id é um código embaralhado (PBKDF2)
+    // do CPF do atleta, então o mesmo atleta não entra duas vezes, nem por outro time. O CPF nunca é salvo.
+    // Máximo 1 atleta por time em cada posição: a vaga {posição}__{uid do time} é criada junto e não pode já existir.
+    match /inscricoes/{id} {
+      allow get, list: if admin() || (logado() && resource.data.uid == request.auth.uid);
+      allow create: if logado() && aberto()
+        && id.matches('^[0-9a-f]{64}$')
+        && meuTime().status == 'aprovado'
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.time == meuTime().nome
+        && request.resource.data.status == 'pendente'
+        && request.resource.data.t == request.time
+        && request.resource.data.vaga == request.resource.data.pos + '__' + request.auth.uid
         && !exists(/databases/$(database)/documents/vagas/$(request.resource.data.vaga))
         && getAfter(/databases/$(database)/documents/vagas/$(request.resource.data.vaga)).data.uid == request.auth.uid;
       allow update, delete: if admin();
     }
-
-    // vaga do time em cada posição (só posição + nome do time, sem dados pessoais)
     match /vagas/{vid} {
       allow get: if true;
       allow list: if admin();
-      allow create: if admin() || (logado()
-        && request.resource.data.keys().hasOnly(['pos', 'time', 'uid', 't'])
+      allow create: if admin() || (logado() && aberto()
+        && meuTime().status == 'aprovado'
+        && request.resource.data.keys().hasOnly(['pos', 'uid', 't'])
         && request.resource.data.uid == request.auth.uid
-        && vid == request.resource.data.pos + '__' + request.resource.data.time
-        && request.resource.data.t == request.time
-        && get(/databases/$(database)/documents/config/premio).data.inscricoes == true);
+        && vid == request.resource.data.pos + '__' + request.auth.uid
+        && request.resource.data.t == request.time);
       allow update, delete: if admin();
     }
   }
