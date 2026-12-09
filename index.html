@@ -5,6 +5,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Prêmio Winner's Melhores do Ano</title>
 <meta name="claude:search" content="Site de uma premiação de vôlei amador masculino do sub-18 em diante, com seis troféus por posição. O visitante vê os troféus e o calendário, se inscreve, conhece os atletas em cards com foto, vota um por grupo e acompanha os resultados; inclui regulamento e dúvidas frequentes. Visual editorial esportivo em verde e branco, com títulos grandes em caixa alta.">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="icon-512.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#81974F">
+<meta name="description" content="Prêmio Winner's Melhores do Ano 2026: 6 troféus, um por posição, para o vôlei amador masculino. Voto 100% popular. Inscrição gratuita.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Prêmio Winner's Melhores do Ano">
+<meta property="og:title" content="Prêmio Winner's Melhores do Ano 2026">
+<meta property="og:description" content="6 troféus, um por posição, para o vôlei amador masculino. Voto 100% popular. Inscrição gratuita.">
+<meta property="og:url" content="https://dehleao.github.io/premio-winners/">
+<meta property="og:image" content="https://dehleao.github.io/premio-winners/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="pt_BR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://dehleao.github.io/premio-winners/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -214,15 +230,15 @@ footer a{color:#fff}
   </div></div>
 
   <div class="formula"><div class="wrap">
-    <h2>Como a nota é calculada</h2>
+    <h2>Nota da final</h2>
     <div class="eq">(% enquete + % site) ÷ 2</div>
-    <p>Metade vem da enquete nos stories do <a href="https://www.instagram.com/winnersvolei/">@winnersvolei</a> e metade da votação aqui no site. Vote nos dois. <a href="#regulamento">Leia o regulamento</a>.</p>
+    <p>Na 1ª fase e nas quartas, a votação é pela enquete nos stories do <a href="https://www.instagram.com/winnersvolei/">@winnersvolei</a>. Na final, metade vem da enquete e metade da votação aqui no site. <a href="#regulamento">Leia o regulamento</a>.</p>
   </div></div>
 
   <div class="sec"><div class="wrap">
     <span class="mark"></span>
     <h2>Calendário</h2>
-    <p class="lead">Quem foi MVP, destaque de partida ou seleção dos melhores em campeonato amador oficial de 2026 se inscreve. Até 16 por posição, em grupos de 4. O 1º de cada grupo vai pra final.</p>
+    <p class="lead">Quem foi MVP, destaque de partida ou seleção dos melhores em campeonato amador oficial de 2026 se inscreve. Até 20 por posição, em grupos de 4. Técnico precisa só comprovar que é técnico de um time, sem limite de vagas.</p>
     <ol class="tl" id="timeline"></ol>
   </div></div>
 
@@ -246,7 +262,7 @@ footer a{color:#fff}
 <!-- VOTAR -->
 <section class="view" id="v-votar"><div class="sec"><div class="wrap"><span class="mark"></span>
   <h2>Votação</h2>
-  <p class="lead">Escolha 1 atleta em cada grupo aberto. É um voto por conta Google em cada grupo, e não dá pra trocar depois. Vote também na enquete dos stories do @winnersvolei: cada canal vale metade da nota.</p>
+  <p class="lead">Na 1ª fase e nas quartas, o voto é pela enquete nos stories do @winnersvolei. Na final, vote aqui e na enquete: cada canal vale metade da nota. Um voto por conta Google em cada posição, sem troca depois.</p>
   <div id="iab"></div>
   <div class="box login" id="loginBox"></div>
   <div class="tabs" id="tabsV"></div>
@@ -256,7 +272,7 @@ footer a{color:#fff}
 <!-- RANKING -->
 <section class="view" id="v-ranking"><div class="sec"><div class="wrap"><span class="mark"></span>
   <h2>Resultados</h2>
-  <p class="lead">Nota = (% na enquete do Instagram + % no site) ÷ 2. Cada grupo aparece aqui quando a votação dele fecha e o resultado é apurado.</p>
+  <p class="lead">Cada grupo, duelo e final aparece aqui quando a votação fecha e o resultado é apurado.</p>
   <div class="tabs" id="tabsR"></div>
   <div id="rankArea"></div>
 </div></div></section>
@@ -264,7 +280,7 @@ footer a{color:#fff}
 <!-- INSCRIÇÃO -->
 <section class="view" id="v-inscricao"><div class="sec"><div class="wrap"><span class="mark"></span>
   <h2>Inscrição</h2>
-  <p class="lead">Inscrição gratuita. A data de abertura sai em breve no @winnersvolei. Não podem participar atletas federados nem quem jogou liga profissional em 2026. Limite de 16 por posição, por ordem de inscrição completa. Vale só conquista de 2026, em campeonato amador oficial de vôlei de quadra masculino, do sub-18 em diante.</p>
+  <p class="lead">Inscrição gratuita. A data de abertura sai em breve no @winnersvolei. Não podem participar atletas federados nem quem jogou liga profissional em 2026. Limite de 20 por posição de atleta, por ordem de inscrição completa. Técnico sem limite, basta comprovar que é técnico de um time. Vale só conquista de 2026, em campeonato amador oficial de vôlei de quadra masculino, do sub-18 em diante.</p>
   <div class="box login" id="inscLogin"></div>
   <div id="inscStatus"></div>
   <form id="fInsc">
@@ -280,9 +296,9 @@ footer a{color:#fff}
       <label>WhatsApp pra contato <em>*</em><input required name="zap" inputmode="tel" maxlength="20"></label>
     </fieldset>
     <fieldset><legend>Conquista de 2026</legend>
-      <label>O que conquistou <em>*</em><select required name="conq"><option value="">Escolha</option><option>MVP</option><option>Destaque de partida</option><option>Seleção dos melhores</option><option>Técnico: campeão</option><option>Técnico: vice</option><option>Técnico: 3º lugar</option></select></label>
-      <label>Em qual campeonato <em>*</em><input required name="camp" maxlength="80"></label>
-      <label>Print da arte oficial <em>*</em><input required type="file" accept="image/*" name="prova"><span class="hint">Precisa mostrar o nome ou a foto do atleta, o campeonato, o prêmio e que foi em 2026.</span></label>
+      <label>O que conquistou <em>*</em><select required name="conq"><option value="">Escolha</option><option>MVP</option><option>Destaque de partida</option><option>Seleção dos melhores</option><option>Técnico de time</option></select></label>
+      <label>Em qual campeonato (técnico: nome do time) <em>*</em><input required name="camp" maxlength="80"></label>
+      <label>Print da comprovação <em>*</em><input required type="file" accept="image/*" name="prova"><span class="hint">Atleta: arte oficial com nome ou foto, campeonato, prêmio e 2026. Técnico: registro de que é técnico do time em 2026 (post do time, súmula, ficha ou declaração).</span></label>
       <label>Link da publicação oficial<input name="provaLink" type="url" maxlength="300" placeholder="https://instagram.com/p/..."></label>
     </fieldset>
     <fieldset><legend>Conheça o atleta</legend>
@@ -311,7 +327,7 @@ footer a{color:#fff}
   <h2>Regulamento</h2>
   <p class="lead">Prêmio Winner's Melhores do Ano 2026. Ao se inscrever ou votar, você declara que leu e aceita estas regras. Itens marcados "a confirmar" estão em aprovação pela organização e serão fechados antes da abertura das inscrições.</p>
   <div class="toc">
-    <a href="#r-premio">O prêmio</a><a href="#r-quem">Quem pode</a><a href="#r-prova">Comprovação</a><a href="#r-insc">Inscrição</a><a href="#r-vagas">Vagas e grupos</a><a href="#r-voto">Votação</a><a href="#r-nota">Nota e desempate</a><a href="#r-fraude">Fraude</a><a href="#r-contest">Contestação</a><a href="#r-crono">Cronograma</a><a href="#r-premiacao">Premiação</a><a href="#r-imagem">Imagem e dados</a><a href="#r-geral">Disposições gerais</a>
+    <a href="#r-premio">O prêmio</a><a href="#r-quem">Quem pode</a><a href="#r-prova">Comprovação</a><a href="#r-insc">Inscrição</a><a href="#r-vagas">Vagas e grupos</a><a href="#r-voto">Fases e votação</a><a href="#r-nota">Resultado e desempate</a><a href="#r-fraude">Fraude</a><a href="#r-contest">Contestação</a><a href="#r-crono">Cronograma</a><a href="#r-premiacao">Premiação</a><a href="#r-imagem">Imagem e dados</a><a href="#r-geral">Disposições gerais</a>
   </div>
   <section id="r-premio"><h3>1. O prêmio</h3><ol>
     <li>O Prêmio Winner's Melhores do Ano é realizado pelo @winnersvolei ("organização") e reconhece os melhores atletas e técnicos do vôlei amador masculino em 2026.</li>
@@ -322,18 +338,18 @@ footer a{color:#fff}
   <section id="r-quem"><h3>2. Quem pode concorrer</h3><ol>
     <li>Atletas de vôlei de quadra masculino de todas as categorias a partir do sub-18 (sub-18, sub-19, sub-21, adulto, master e demais acima). Vôlei de praia, de areia e misto não participam.</li>
     <li>Menores de 18 anos só participam com autorização do pai, mãe ou responsável legal, enviada na inscrição. Sem ela, a inscrição não é aprovada.</li>
-    <li>O atleta precisa ter recebido, em 2026, ao menos um destes reconhecimentos individuais em campeonato amador oficial: MVP (melhor jogador), destaque de partida ou seleção dos melhores do campeonato.</li>
+    <li>Atletas: precisam ter recebido, em 2026, ao menos um destes reconhecimentos individuais em campeonato amador oficial: MVP (melhor jogador), destaque de partida ou seleção dos melhores do campeonato.</li>
     <li>Campeonato amador oficial é aquele que tem organizador identificado, tabela ou regulamento público e premiação individual divulgada pelo próprio organizador. Amistosos, festivais sem premiação, jogos-treino e jogos internos não contam.</li>
-    <li>Técnico: precisa ter sido campeão, vice ou 3º colocado, como técnico da equipe, em campeonato amador oficial de 2026.</li>
+    <li>Técnico: precisa ser técnico de um time de vôlei masculino em 2026, com registro que comprove. Não é preciso ter ganhado título ou prêmio.</li>
     <li>Vale o reconhecimento recebido em 2026, até o último dia de inscrições.</li>
     <li>Cada pessoa concorre em uma única posição: a posição em que recebeu o reconhecimento. Se recebeu em mais de uma, escolhe uma.</li>
     <li>Não podem participar atletas federados (registrados em federação estadual ou na CBV) em 2026, nem quem jogou qualquer liga profissional em 2026 (por exemplo, Superliga A, B ou C), em qualquer momento do ano.</li>
   </ol></section>
   <section id="r-prova"><h3>3. Comprovação</h3><ol>
-    <li>Toda inscrição precisa de comprovação: print ou link da publicação oficial do organizador do campeonato (arte, post, súmula ou resultado).</li>
-    <li>A comprovação precisa mostrar, de forma legível, o nome ou a foto do atleta, o nome do campeonato, o reconhecimento recebido e que foi em 2026 (pela própria arte ou pela data da publicação).</li>
-    <li>Prints de conversa, artes feitas pelo próprio time sem publicação do organizador e declarações sem publicação não valem.</li>
-    <li>A organização pode confirmar a informação com o organizador do campeonato. Se faltar algo, o inscrito tem 48 horas, contadas do aviso por WhatsApp, para completar. Sem resposta no prazo, a inscrição é recusada e a vaga passa para o próximo da fila.</li>
+    <li>Atletas: print ou link da publicação oficial do organizador do campeonato (arte, post, súmula ou resultado), mostrando de forma legível o nome ou a foto do atleta, o nome do campeonato, o reconhecimento recebido e que foi em 2026.</li>
+    <li>Técnico: print ou link de um registro de que ele é o técnico do time em 2026, como post oficial do time, súmula de jogo, ficha de inscrição em campeonato ou declaração do time.</li>
+    <li>Prints de conversa, artes feitas pelo próprio atleta e declarações sem publicação não valem como comprovação de atleta.</li>
+    <li>A organização pode confirmar a informação com o organizador do campeonato ou com o time. Se faltar algo, o inscrito tem 48 horas, contadas do aviso por WhatsApp, para completar. Sem resposta no prazo, a inscrição é recusada e a vaga passa para o próximo da fila.</li>
     <li>Se for provado que a comprovação era falsa ou adulterada, o participante é desclassificado em qualquer fase, inclusive depois de premiado, e devolve o troféu.</li>
   </ol></section>
   <section id="r-insc"><h3>4. Inscrição</h3><ol>
@@ -346,28 +362,28 @@ footer a{color:#fff}
     <li>Também são pedidos foto em quadra, time atual, desde quando joga, uma história curta (até 250 caracteres) e a conquista de 2026 de que mais se orgulha, para o "Conheça o atleta". A organização pode corrigir erros de digitação e encurtar textos, sem mudar o sentido.</li>
   </ol></section>
   <section id="r-vagas"><h3>5. Vagas e grupos</h3><ol>
-    <li>Cada posição tem no máximo 16 participantes: os 16 primeiros com inscrição completa e aprovada, pela ordem de envio. Os seguintes ficam numa fila de espera, que só anda se alguém for recusado ou desistir até a divulgação dos participantes.</li>
+    <li>Cada posição de atleta tem no máximo 20 participantes: os 20 primeiros com inscrição completa e aprovada, pela ordem de envio. Os seguintes ficam numa fila de espera, que só anda se alguém for recusado ou desistir até a divulgação dos participantes.</li>
+    <li>Técnico não tem limite de vagas.</li>
     <li>A lista de participantes e os grupos saem logo depois do fim das inscrições, no site e no @winnersvolei.</li>
-    <li>Os grupos têm 4 participantes, definidos por sorteio gravado e publicado nos stories. Atletas do mesmo time ficam em grupos diferentes sempre que possível.</li>
-    <li>Se o número de inscritos não fechar grupos de 4, os grupos podem ter 3. Nenhum grupo tem menos de 3.</li>
-    <li>De 2 a 4 inscritos numa posição: não há peneira e todos vão direto para a final. Com 1 inscrito ou nenhum, o troféu daquela posição não é entregue em 2026. <span class="sug">a confirmar</span></li>
-    <li>Se a peneira deixar mais de 4 classificados numa posição, há uma segunda peneira para chegar a 4 finalistas.</li>
+    <li>Na 1ª fase, os participantes de cada posição são divididos em grupos de 4 (com 20 inscritos, 5 grupos), por sorteio gravado e publicado nos stories. Atletas do mesmo time ficam em grupos diferentes sempre que possível.</li>
+    <li>Se o número de inscritos não fechar grupos de 4, os grupos podem ter 3. Com mais de 20 técnicos, há grupos a mais, no mesmo formato.</li>
+    <li>De 2 a 4 inscritos numa posição: todos vão direto para a final. Com 1 inscrito ou nenhum, o troféu daquela posição não é entregue em 2026.</li>
   </ol></section>
-  <section id="r-voto"><h3>6. Votação</h3><ol>
-    <li>A votação acontece em dois canais com o mesmo peso: a enquete nos stories do @winnersvolei e a votação neste site.</li>
+  <section id="r-voto"><h3>6. Fases e votação</h3><ol>
+    <li>1ª fase: votação só pela enquete nos stories do @winnersvolei, uma enquete por grupo, aberta por 48 horas. Os 2 mais votados de cada grupo passam (com 20 inscritos, 10 classificados).</li>
+    <li>Quartas de final: votação só pela enquete nos stories, por 48 horas, em duelos de 1 contra 1. O 1º de um grupo enfrenta o 2º de outro grupo, por sorteio. Os vencedores dos duelos com as maiores porcentagens de votos vão para a final, até completar 4 finalistas.</li>
+    <li>Se a 1ª fase classificar 4 ou menos, não há quartas e os classificados vão direto para a final.</li>
+    <li>Final: os 4 finalistas de cada posição. Aqui a votação acontece em dois canais, com o mesmo peso: a enquete nos stories do @winnersvolei e a votação neste site, abertos e fechados nos mesmos horários, por 48 horas.</li>
     <li>Enquete: cada perfil do Instagram vota uma vez por enquete, como o próprio Instagram limita.</li>
-    <li>Site: cada conta Google vota uma vez por grupo. O voto não pode ser trocado depois de confirmado. A conta serve só para impedir voto repetido e nunca é divulgada.</li>
-    <li>Em cada grupo, a enquete e a votação no site abrem e fecham nos mesmos horários e ficam abertas por 24 horas. Votos fora desse horário não contam.</li>
-    <li>Na peneira, o 1º de cada grupo vai para a final. Depois vem a final, com até 4 atletas por posição.</li>
-    <li>Se um dos canais sair do ar, ou a enquete for apagada por erro do Instagram antes de fechar, aquele grupo vota de novo nos dois canais, por mais 24 horas, e os votos anteriores são descartados.</li>
+    <li>Site (só na final): cada conta Google vota uma vez em cada posição. O voto não pode ser trocado depois de confirmado. A conta serve só para impedir voto repetido e nunca é divulgada.</li>
+    <li>Votos fora do horário não contam. Se a enquete for apagada por erro do Instagram, ou o site sair do ar durante a final, aquela votação é refeita por mais 48 horas e os votos anteriores são descartados.</li>
     <li>Pedir voto, repostar, divulgar e fazer campanha é permitido e incentivado.</li>
   </ol></section>
-  <section id="r-nota"><h3>7. Cálculo da nota e desempate</h3><ol>
-    <li>Nota do atleta = (% de votos na enquete do Instagram + % de votos no site) ÷ 2, com uma casa decimal.</li>
-    <li>Exemplo: 40% na enquete e 60% no site dão nota 50,0%.</li>
-    <li>Vence o grupo, ou a final, quem tiver a maior nota.</li>
-    <li>Desempate, nesta ordem: maior % na enquete do Instagram; maior número total de votos (enquete + site); nova enquete de 12 horas só entre os empatados.</li>
-    <li>Ao fim de cada fase, a organização publica no site o resultado de cada grupo, com os percentuais dos dois canais, e guarda os prints das enquetes por 90 dias para conferência.</li>
+  <section id="r-nota"><h3>7. Resultado e desempate</h3><ol>
+    <li>1ª fase e quartas: passa quem tiver a maior porcentagem de votos na enquete do seu grupo ou duelo.</li>
+    <li>Final: nota do finalista = (% de votos na enquete do Instagram + % de votos no site) ÷ 2, com uma casa decimal. Exemplo: 40% na enquete e 60% no site dão nota 50,0%. Vence quem tiver a maior nota.</li>
+    <li>Desempate, em qualquer fase: uma enquete extra de 24 horas nos stories, só entre os empatados. Se empatar de novo, passa quem somou mais votos em todas as fases do prêmio até ali.</li>
+    <li>Ao fim de cada fase, a organização publica no site o resultado de cada grupo, duelo e final, com as porcentagens, e guarda os prints das enquetes por 90 dias para conferência.</li>
   </ol></section>
   <section id="r-fraude"><h3>8. Fraude e desclassificação</h3><ol>
     <li>São proibidos: compra ou troca de votos por dinheiro ou prêmio, robôs, contas falsas ou criadas só para votar, e qualquer ferramenta que vote em massa.</li>
@@ -415,7 +431,7 @@ footer a{color:#fff}
 <section class="view" id="v-duvidas"><div class="sec"><div class="wrap reg"><span class="mark"></span>
   <h2>Dúvidas frequentes</h2>
   <p class="lead">Não achou sua resposta? Veja o <a href="#regulamento">regulamento</a> ou fale com a gente no WhatsApp <a href="https://wa.me/5511931507242?text=Ol%C3%A1!%20Tenho%20uma%20d%C3%BAvida%20sobre%20o%20Pr%C3%AAmio%20Winner%27s%20Melhores%20do%20Ano." target="_blank" rel="noopener">(11) 93150-7242</a>.</p>
-  <div class="faq"><details><summary>Preciso de ajuda. Com quem eu falo?</summary><p>Chame a organização no WhatsApp <a href="https://wa.me/5511931507242?text=Ol%C3%A1!%20Tenho%20uma%20d%C3%BAvida%20sobre%20o%20Pr%C3%AAmio%20Winner%27s%20Melhores%20do%20Ano." target="_blank" rel="noopener">(11) 93150-7242</a>, pelo botão verde "Fale conosco" que fica no canto da tela.</p></details><details><summary>A inscrição é paga?</summary><p>Não. A inscrição e o voto são 100% gratuitos.</p></details><details><summary>Quem pode se inscrever?</summary><p>Atletas de vôlei de quadra masculino de qualquer categoria do sub-18 em diante, que foram MVP, destaque de partida ou seleção dos melhores em campeonato amador oficial em 2026. Técnicos: campeão, vice ou 3º lugar em 2026.</p></details><details><summary>Tenho menos de 18 anos. Posso participar?</summary><p>Pode, se jogar do sub-18 em diante. Na inscrição, o seu responsável precisa enviar a autorização (nome, CPF e assinatura).</p></details><details><summary>Atleta federado ou de liga profissional pode participar?</summary><p>Não. Quem foi federado em 2026 ou jogou qualquer liga profissional em 2026 (como a Superliga) não participa. O prêmio é só do vôlei amador.</p></details><details><summary>Preciso ser do Winner's?</summary><p>Não. O prêmio é aberto a atletas de qualquer time, e quem é do Winner's concorre nas mesmas condições.</p></details><details><summary>O que conta como campeonato oficial?</summary><p>Campeonato com organizador identificado, tabela ou regulamento público e premiação individual divulgada pelo organizador. Amistoso, festival sem premiação e jogo interno não contam.</p></details><details><summary>Fui destaque em 2025. Vale?</summary><p>Não. Só contam conquistas de 2026.</p></details><details><summary>Que comprovação eu mando?</summary><p>Print ou link da arte ou post oficial do organizador, mostrando seu nome ou foto, o campeonato, o reconhecimento e que foi em 2026.</p></details><details><summary>Posso indicar um amigo?</summary><p>Pode. Ele vai ser avisado e precisa confirmar que aceita participar em até 48 horas.</p></details><details><summary>Joguei em duas posições. Em qual me inscrevo?</summary><p>Na posição em que recebeu o reconhecimento. Se recebeu em mais de uma, escolha uma: cada pessoa concorre em uma posição só.</p></details><details><summary>E se a minha posição já tiver 16 inscritos?</summary><p>Você entra na fila de espera. Se algum inscrito for recusado ou desistir antes da divulgação dos participantes, a vaga passa para o próximo da fila.</p></details><details><summary>Por que preciso seguir o @winnersvolei e compartilhar o anúncio?</summary><p>É o que mantém o prêmio de graça e crescendo. E é lá que acontece metade da votação.</p></details><details><summary>Como eu voto?</summary><p>Em dois lugares: na enquete dos stories do @winnersvolei e aqui no site. Cada um vale metade da nota, então vote nos dois.</p></details><details><summary>Por que o site pede login do Google?</summary><p>Só pra garantir um voto por pessoa. Seu e-mail não aparece em lugar nenhum e é apagado depois do prêmio.</p></details><details><summary>Posso mudar meu voto?</summary><p>Não. Depois de confirmado, o voto no site fica valendo. Na enquete, vale o que o Instagram permitir.</p></details><details><summary>Como a nota é calculada?</summary><p>Nota = (% na enquete + % no site) ÷ 2. Quem tem 40% na enquete e 60% no site fica com 50%.</p></details><details><summary>E se der empate?</summary><p>Desempata quem tiver mais % na enquete. Persistindo, quem tiver mais votos somados. Se ainda empatar, sai uma nova enquete de 12 horas só entre os empatados.</p></details><details><summary>Posso pedir voto pros amigos?</summary><p>Pode e deve. Repostar, divulgar e fazer campanha é liberado. Só é proibido comprar voto, usar robô ou conta falsa.</p></details><details><summary>Acho que houve fraude. O que faço?</summary><p>Mande direct pro @winnersvolei em até 24 horas depois da divulgação do resultado, com prints ou links. A resposta sai em até 48 horas.</p></details><details><summary>Quando sai o resultado?</summary><p>Um vencedor por dia, de 11 a 16 de janeiro de 2027, às 18h, no @winnersvolei.</p></details><details><summary>Como recebo o troféu?</summary><p>A entrega é gratuita. A organização combina com cada vencedor a melhor forma de entrega. Depois do anúncio, é só responder o direct do @winnersvolei em até 7 dias.</p></details><details><summary>Pago alguma coisa pelo troféu ou pela entrega?</summary><p>Não. O troféu e a entrega são gratuitos.</p></details><details><summary>Minha empresa pode apoiar o prêmio?</summary><p>Pode! Chame no direct do @winnersvolei. A marca aparece no site, nas artes e nos posts dos vencedores. Apoiador não interfere na votação.</p></details><details><summary>Tem prêmio em dinheiro?</summary><p>Não. O prêmio é o troféu e o reconhecimento da comunidade do vôlei.</p></details></div>
+  <div class="faq"><details><summary>Preciso de ajuda. Com quem eu falo?</summary><p>Chame a organização no WhatsApp <a href="https://wa.me/5511931507242?text=Ol%C3%A1!%20Tenho%20uma%20d%C3%BAvida%20sobre%20o%20Pr%C3%AAmio%20Winner%27s%20Melhores%20do%20Ano." target="_blank" rel="noopener">(11) 93150-7242</a>, pelo botão verde "Fale conosco" que fica no canto da tela.</p></details><details><summary>A inscrição é paga?</summary><p>Não. A inscrição e o voto são 100% gratuitos.</p></details><details><summary>Quem pode se inscrever?</summary><p>Atletas de vôlei de quadra masculino de qualquer categoria do sub-18 em diante, que foram MVP, destaque de partida ou seleção dos melhores em campeonato amador oficial em 2026. Técnicos: basta ser técnico de um time de vôlei em 2026, com registro que comprove.</p></details><details><summary>Técnico precisa ter ganhado algum prêmio?</summary><p>Não. Basta mostrar um registro de que é técnico do time em 2026: post oficial do time, súmula, ficha de campeonato ou declaração do time. E não há limite de vagas pra técnico.</p></details><details><summary>Tenho menos de 18 anos. Posso participar?</summary><p>Pode, se jogar do sub-18 em diante. Na inscrição, o seu responsável precisa enviar a autorização (nome, CPF e assinatura).</p></details><details><summary>Atleta federado ou de liga profissional pode participar?</summary><p>Não. Quem foi federado em 2026 ou jogou qualquer liga profissional em 2026 (como a Superliga) não participa. O prêmio é só do vôlei amador.</p></details><details><summary>Preciso ser do Winner's?</summary><p>Não. O prêmio é aberto a atletas de qualquer time, e quem é do Winner's concorre nas mesmas condições.</p></details><details><summary>O que conta como campeonato oficial?</summary><p>Campeonato com organizador identificado, tabela ou regulamento público e premiação individual divulgada pelo organizador. Amistoso, festival sem premiação e jogo interno não contam.</p></details><details><summary>Fui destaque em 2025. Vale?</summary><p>Não. Só contam conquistas de 2026.</p></details><details><summary>Que comprovação eu mando?</summary><p>Atleta: print ou link da arte ou post oficial do organizador, mostrando seu nome ou foto, o campeonato, o reconhecimento e que foi em 2026. Técnico: print ou link que mostre que você é o técnico do time em 2026.</p></details><details><summary>Posso indicar um amigo?</summary><p>Pode. Ele vai ser avisado e precisa confirmar que aceita participar em até 48 horas.</p></details><details><summary>Joguei em duas posições. Em qual me inscrevo?</summary><p>Na posição em que recebeu o reconhecimento. Se recebeu em mais de uma, escolha uma: cada pessoa concorre em uma posição só.</p></details><details><summary>E se a minha posição já tiver 20 inscritos?</summary><p>Você entra na fila de espera. Se algum inscrito for recusado ou desistir antes da divulgação dos participantes, a vaga passa para o próximo da fila. Técnico não tem limite.</p></details><details><summary>Como funcionam as fases?</summary><p>1ª fase: grupos de 4, enquete nos stories por 48 horas, e os 2 mais votados de cada grupo passam. Quartas: duelos de 1 contra 1 na enquete, por 48 horas, e os 4 vencedores com maior porcentagem vão pra final. Final: enquete + site, cada um valendo metade.</p></details><details><summary>Por que preciso seguir o @winnersvolei e compartilhar o anúncio?</summary><p>É o que mantém o prêmio de graça e crescendo. E é lá que acontece a votação: a 1ª fase e as quartas são só pelas enquetes dos stories.</p></details><details><summary>Como eu voto?</summary><p>Na 1ª fase e nas quartas, só pela enquete dos stories do @winnersvolei. Na final, em dois lugares: na enquete dos stories e aqui no site. Cada um vale metade da nota, então vote nos dois.</p></details><details><summary>Por que o site pede login do Google?</summary><p>Só pra garantir um voto por pessoa. Seu e-mail não aparece em lugar nenhum e é apagado depois do prêmio.</p></details><details><summary>Posso mudar meu voto?</summary><p>Não. Depois de confirmado, o voto no site fica valendo. Na enquete, vale o que o Instagram permitir.</p></details><details><summary>Como a nota é calculada?</summary><p>Na 1ª fase e nas quartas, vale a porcentagem da enquete. Na final, nota = (% na enquete + % no site) ÷ 2. Quem tem 40% na enquete e 60% no site fica com 50%.</p></details><details><summary>E se der empate?</summary><p>Sai uma enquete extra de 24 horas nos stories, só entre os empatados. Se empatar de novo, passa quem somou mais votos em todas as fases até ali.</p></details><details><summary>Posso pedir voto pros amigos?</summary><p>Pode e deve. Repostar, divulgar e fazer campanha é liberado. Só é proibido comprar voto, usar robô ou conta falsa.</p></details><details><summary>Acho que houve fraude. O que faço?</summary><p>Mande direct pro @winnersvolei em até 24 horas depois da divulgação do resultado, com prints ou links. A resposta sai em até 48 horas.</p></details><details><summary>Quando sai o resultado?</summary><p>Depois da final, um vencedor por dia, às 18h, no @winnersvolei. As datas saem no site e nos stories.</p></details><details><summary>Como recebo o troféu?</summary><p>A entrega é gratuita. A organização combina com cada vencedor a melhor forma de entrega. Depois do anúncio, é só responder o direct do @winnersvolei em até 7 dias.</p></details><details><summary>Pago alguma coisa pelo troféu ou pela entrega?</summary><p>Não. O troféu e a entrega são gratuitos.</p></details><details><summary>Minha empresa pode apoiar o prêmio?</summary><p>Pode! Chame no direct do @winnersvolei. A marca aparece no site, nas artes e nos posts dos vencedores. Apoiador não interfere na votação.</p></details><details><summary>Tem prêmio em dinheiro?</summary><p>Não. O prêmio é o troféu e o reconhecimento da comunidade do vôlei.</p></details></div>
 </div></div></section>
 </main>
 

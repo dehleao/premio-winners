@@ -7,8 +7,9 @@ const POS = [
   { id: 'central', n: 'Central', d: 'Bloqueio e bola de tempo.' },
   { id: 'levantador', n: 'Levantador', d: 'Quem levanta e pensa o jogo.' },
   { id: 'libero', n: 'Líbero', d: 'Defesa e passe de outro planeta.' },
-  { id: 'tecnico', n: 'Técnico', d: 'Campeão ou pódio em 2026.' }];
-const FASES = { peneira: 'Peneira', peneira2: 'Peneira 2', final: 'Final' };
+  { id: 'tecnico', n: 'Técnico', d: 'Técnico de um time em 2026.' }];
+const FASES = { fase1: '1ª fase', quartas: 'Quartas', final: 'Final', peneira: 'Peneira' };
+const ORD = ['fase1', 'peneira', 'quartas', 'final'];
 const posN = id => (POS.find(p => p.id === id) || {}).n || id;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -62,12 +63,14 @@ function demoAPI() {
       const ids = [];
       for (let i = 0; i < 4; i++) {
         const k = gi * 4 + i, nome = NOMES[(pi * 5 + k) % 16] + ' ' + SOBR[(pi * 3 + k * 7) % 12], id = p.id + k;
-        atl.push({ id, nome, pos: p.id, time: TIMES[(k + pi) % 6], ig: '@exemplo', desde: 2008 + Math.floor(rnd() * 14), conq: p.id === 'tecnico' ? 'Campeão do Torneio Exemplo 2026' : ['MVP da Copa Exemplo 2026', 'Seleção do Torneio Exemplo 2026', 'Destaque da final da Liga Exemplo 2026'][k % 3], hist: 'Começou no vôlei da escola, passou por três times amadores e hoje é peça-chave do time. Texto de exemplo.', orgulho: 'Título invicto no 1º semestre (exemplo)' });
+        atl.push({ id, nome, pos: p.id, time: TIMES[(k + pi) % 6], ig: '@exemplo', desde: 2008 + Math.floor(rnd() * 14), conq: p.id === 'tecnico' ? 'Técnico do Time Exemplo em 2026' : ['MVP da Copa Exemplo 2026', 'Seleção do Torneio Exemplo 2026', 'Destaque da final da Liga Exemplo 2026'][k % 3], hist: 'Começou no vôlei da escola, passou por três times amadores e hoje é peça-chave do time. Texto de exemplo.', orgulho: 'Título invicto no 1º semestre (exemplo)' });
         ids.push(id);
       }
-      const site = {}, enquete = {}; ids.forEach(i => { site[i] = Math.round(rnd() * 300 + 30); enquete[i] = Math.round(rnd() * 700 + 80); });
-      grp.push({ id: p.id + '-peneira-' + 'AB'[gi], pos: p.id, fase: 'peneira', nome: 'AB'[gi], atletas: ids, aberto: gi === 0, resultado: gi === 1 ? { publicado: true, site, enquete } : null });
+      const enquete = {}; ids.forEach(i => { enquete[i] = Math.round(rnd() * 700 + 80); });
+      grp.push({ id: p.id + '-fase1-' + 'AB'[gi], pos: p.id, fase: 'fase1', nome: 'AB'[gi], atletas: ids, aberto: false, resultado: { publicado: true, enquete } });
     }
+    const fins = grp.filter(g => g.pos === p.id).flatMap(g => Object.entries(g.resultado.enquete).sort((a, b) => b[1] - a[1]).slice(0, 2).map(e => e[0]));
+    grp.push({ id: p.id + '-final-A', pos: p.id, fase: 'final', nome: '', atletas: fins, aberto: true, resultado: null });
   });
   let cb = () => { }, user = null, cfg = { inscricoes: true };
   const delay = v => new Promise(r => setTimeout(() => r(v), 150));
@@ -99,10 +102,11 @@ const atleta = id => S.atletas.find(a => a.id === id) || { id, nome: '(removido)
 const notas = g => {
   const r = g.resultado || {}, site = r.site || {}, enq = r.enquete || {};
   const ts = g.atletas.reduce((s, i) => s + (+site[i] || 0), 0), te = g.atletas.reduce((s, i) => s + (+enq[i] || 0), 0);
-  return g.atletas.map(i => { const ps = ts ? (+site[i] || 0) / ts * 100 : 0, pe = te ? (+enq[i] || 0) / te * 100 : 0; return { id: i, ps, pe, n: (ps + pe) / 2, tot: (+site[i] || 0) + (+enq[i] || 0) }; })
-    .sort((x, y) => (y.n - x.n) || (y.pe - x.pe) || (y.tot - x.tot));
+  const dz = r.desempate || {}, fin = g.fase === 'final';
+  return g.atletas.map(i => { const ps = ts ? (+site[i] || 0) / ts * 100 : 0, pe = te ? (+enq[i] || 0) / te * 100 : 0; return { id: i, ps, pe, n: fin ? (ps + pe) / 2 : pe, dz: +dz[i] || 0, tot: (+site[i] || 0) + (+enq[i] || 0) }; })
+    .sort((x, y) => (Math.round(y.n * 10) - Math.round(x.n * 10)) || (y.dz - x.dz) || (y.tot - x.tot));
 };
-const ordemG = (a, b) => (['peneira', 'peneira2', 'final'].indexOf(a.fase) - ['peneira', 'peneira2', 'final'].indexOf(b.fase)) || a.nome.localeCompare(b.nome);
+const ordemG = (a, b) => (ORD.indexOf(a.fase) - ORD.indexOf(b.fase)) || String(a.nome).localeCompare(String(b.nome));
 const toast = (el, t) => { el.textContent = t; };
 
 /* ---------- rotas ---------- */
@@ -142,7 +146,7 @@ function bindLogin(el) {
   if (i) i.onclick = async () => { try { await API.login(); } catch (e) { el.querySelector('.hint').textContent = 'Não deu pra entrar. Se você abriu pelo Instagram, abra o site no navegador (Chrome ou Safari).'; } };
   if (o) o.onclick = () => API.logout();
 }
-const sub = (a, g) => [a.time, g ? FASES[g.fase] + ' · Grupo ' + g.nome : ''].filter(Boolean).join(' · ');
+const sub = (a, g) => [a.time, g ? (g.fase === 'final' ? 'Finalista' : FASES[g.fase] + ' · ' + nomeG(g)) : ''].filter(Boolean).join(' · ');
 const gOf = id => S.grupos.filter(g => g.atletas.includes(id)).sort(ordemG).pop();
 
 /* ---------- atletas ---------- */
@@ -157,7 +161,7 @@ function openA(id) {
   const a = atleta(id), d = $('dlg'), g = gOf(id);
   d.innerHTML = `<div class="mh">${avatar(a)}<div class="t"><small>Melhor ${posN(a.pos)}</small><h3>${esc(a.nome)}</h3><small>${esc(sub(a, g))}</small></div></div>
   <div class="mb"><dl><dt>Joga desde</dt><dd>${esc(a.desde)}</dd><dt>História</dt><dd>${esc(a.hist)}</dd><dt>Conquista que classificou</dt><dd>${esc(a.conq)}</dd>${a.orgulho ? `<dt>Conquista de 2026 de que mais se orgulha</dt><dd>${esc(a.orgulho)}</dd>` : ''}${a.curio ? `<dt>Curiosidade</dt><dd>${esc(a.curio)}</dd>` : ''}<dt>Instagram</dt><dd>${esc(a.ig)}</dd>${a.cred ? `<dt>Foto</dt><dd>${esc(a.cred)}</dd>` : ''}</dl>
-  ${g && g.aberto ? `<a class="btn pri" href="#votar" id="dVote">Votar no grupo ${esc(g.nome)}</a>` : ''}<button class="btn sec" id="dClose">Fechar</button></div>`;
+  ${g && g.aberto && g.fase === 'final' ? `<a class="btn pri" href="#votar" id="dVote">Votar na final</a>` : ''}<button class="btn sec" id="dClose">Fechar</button></div>`;
   d.showModal(); $('dClose').onclick = () => d.close();
   if ($('dVote')) $('dVote').onclick = () => { d.close(); S.tabV = a.pos; drawV(); };
 }
@@ -167,10 +171,10 @@ const picks = {};
 function drawV() {
   $('loginBox').innerHTML = loginHTML('1 voto por grupo'); bindLogin($('loginBox'));
   tabs($('tabsV'), S.tabV, p => { S.tabV = p; drawV(); });
-  const G = S.grupos.filter(g => g.pos === S.tabV && g.aberto).sort(ordemG);
-  if (!G.length) { $('voteArea').innerHTML = `<div class="empty"><b>Nenhum grupo de ${posN(S.tabV)} com votação aberta agora.</b>As datas da votação saem no @winnersvolei. Fique de olho nos stories.</div>`; return; }
+  const G = S.grupos.filter(g => g.pos === S.tabV && g.aberto && g.fase === 'final').sort(ordemG);
+  if (!G.length) { $('voteArea').innerHTML = `<div class="empty"><b>A votação no site abre na final de ${posN(S.tabV)}.</b>Na 1ª fase e nas quartas, o voto é pela enquete nos stories do @winnersvolei.<div class="ctas"><a class="btn pri" href="${IG}">Votar no Instagram</a></div></div>`; return; }
   $('voteArea').innerHTML = G.map(g => {
-    const mv = S.votos[g.id], head = `<div class="ghead"><h3>${FASES[g.fase]} · Grupo ${esc(g.nome)}</h3><span>${mv ? 'Voto registrado' : 'Escolha 1 · Melhor ' + posN(g.pos)}</span></div>`;
+    const mv = S.votos[g.id], head = `<div class="ghead"><h3>Final · Melhor ${posN(g.pos)}</h3><span>${mv ? 'Voto registrado' : 'Escolha 1'}</span></div>`;
     if (mv) return `<div class="group">${head}<div class="voted"><p style="margin:0">Você votou em <b>${esc(atleta(mv).nome)}</b>. Agora vote também na enquete dos stories: ela vale os outros 50%.</p><div class="ctas"><a class="btn pri" href="${IG}">Votar no Instagram</a><button class="btn sec" data-share>Copiar link do site</button></div></div></div>`;
     return `<div class="group">${head}<div class="opts">${g.atletas.map(id => { const a = atleta(id), on = picks[g.id] === id; return `<button class="opt ${on ? 'sel' : ''}" data-g="${esc(g.id)}" data-id="${esc(id)}" aria-pressed="${on}">${avatar(a)}<span class="nm"><b>${esc(a.nome)}</b><small>${esc(a.time)}</small></span></button>`; }).join('')}</div>
     <div class="ctas"><button class="btn pri" data-conf="${esc(g.id)}" ${S.user && picks[g.id] ? '' : 'disabled'}>Confirmar voto</button></div><p class="hint" data-msg="${esc(g.id)}">${S.user ? 'Toque na foto pra escolher. Depois de confirmar, não dá pra trocar.' : 'Toque na foto pra escolher e entre com Google pra confirmar.'}</p></div>`;
@@ -199,11 +203,11 @@ const pct = v => v.toFixed(1).replace('.', ',') + '%';
 function drawR() {
   tabs($('tabsR'), S.tabR, p => { S.tabR = p; drawR(); });
   const G = S.grupos.filter(g => g.pos === S.tabR && g.resultado && g.resultado.publicado).sort(ordemG);
-  $('rankArea').innerHTML = G.length ? G.map(g => `<div class="group"><div class="ghead"><h3>${FASES[g.fase]} · Grupo ${esc(g.nome)}</h3><span>${g.fase === 'final' ? 'Vencedor' : 'O 1º vai pra final'}</span></div><div class="rk">${notas(g).map((r, i) => { const a = atleta(r.id); return `<div class="rr ${i ? '' : 'first'}"><span class="pl">${i + 1}º</span><div class="who"><b>${esc(a.nome)}</b><small>${esc(a.time)} · Enquete ${pct(r.pe)} · Site ${pct(r.ps)}</small><div class="bar"><i style="width:${r.n.toFixed(1)}%"></i></div></div><span class="n">${pct(r.n)}</span></div>`; }).join('')}</div></div>`).join('')
+  $('rankArea').innerHTML = G.length ? G.map(g => `<div class="group"><div class="ghead"><h3>${FASES[g.fase]}${g.fase === 'final' ? '' : ' · ' + esc(nomeG(g))}</h3><span>${g.fase === 'final' ? '1º = vencedor' : g.fase === 'quartas' ? 'Vencedor do duelo avança' : 'Os 2 primeiros passam'}</span></div><div class="rk">${notas(g).map((r, i) => { const a = atleta(r.id); return `<div class="rr ${i < passam(g) ? 'first' : ''}"><span class="pl">${i + 1}º</span><div class="who"><b>${esc(a.nome)}</b><small>${esc(a.time)}${g.fase === 'final' ? ` · Enquete ${pct(r.pe)} · Site ${pct(r.ps)}` : ' · Enquete'}</small><div class="bar"><i style="width:${r.n.toFixed(1)}%"></i></div></div><span class="n">${pct(r.n)}</span></div>`; }).join('')}</div></div>`).join('')
     : `<div class="empty"><b>Ainda não há resultado de ${posN(S.tabR)}.</b>Os resultados aparecem aqui ao fim de cada votação.</div>`;
 }
 function drawStatus() {
-  $('statusTxt').innerHTML = '<b></b>' + (S.cfg.inscricoes ? 'Inscrições abertas · gratuitas' : S.grupos.some(g => g.aberto) ? 'Votação aberta · vote aqui e no Instagram' : 'Inscrições em breve · voto 100% popular');
+  $('statusTxt').innerHTML = '<b></b>' + (S.cfg.inscricoes ? 'Inscrições abertas · gratuitas' : S.grupos.some(g => g.aberto && g.fase === 'final') ? 'Final aberta · vote aqui e no Instagram' : 'Inscrições em breve · voto 100% popular');
 }
 
 /* ---------- inscrição ---------- */
@@ -278,11 +282,11 @@ async function admCfg(el) {
 async function admInsc(el) {
   if (!A.lista) A.lista = await API.inscricoes();
   const L = A.lista.filter(i => i.pos === A.pos), ap = L.filter(i => i.status === 'aprovado').length;
-  el.innerHTML = `<p><b>${ap}/16 aprovados</b> em ${posN(A.pos)} · ${L.length} inscrições, na ordem de envio. <button class="btn sec" id="recarr" style="min-height:36px;padding:0 14px">Recarregar</button></p>` + (L.length ? L.map((i, n) => `<div class="card" style="margin-top:10px"><div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
+  el.innerHTML = `<p><b>${ap}${A.pos === 'tecnico' ? '' : '/20'} aprovados</b> em ${posN(A.pos)} · ${L.length} inscrições, na ordem de envio. <button class="btn sec" id="recarr" style="min-height:36px;padding:0 14px">Recarregar</button></p>` + (L.length ? L.map((i, n) => `<div class="card" style="margin-top:10px"><div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
     ${img(i.foto) ? `<img src="${img(i.foto)}" alt="" style="width:90px;height:110px;object-fit:cover;border-radius:10px">` : ''}
     <div style="flex:1 1 260px"><b>${n + 1}. ${esc(i.nome)}</b> · ${esc(i.ig)} · ${esc(i.time)}<br><small>${esc(i.conq)} · ${esc(i.camp)} · ${esc(i.cat)} · nasc. ${esc(i.nasc)}${i.nasc && idade(i.nasc) < 18 ? ' · <b>MENOR</b>' : ''}</small><br><small>${esc(i.quem)} · ${esc(i.email)} · WhatsApp ${esc(i.zap)}</small>${i.provaLink && /^https:\/\//.test(i.provaLink) ? `<br><small><a href="${esc(i.provaLink)}" target="_blank" rel="noopener">link da prova</a></small>` : ''}
     <br><span class="badge">${esc(i.status)}${i.motivo ? ': ' + esc(i.motivo) : ''}</span></div>
-    <div class="ctas" style="margin:0;justify-content:flex-start"><button class="btn sec" data-ver="${esc(i.id)}">Ver prova</button>${i.status !== 'aprovado' ? `<button class="btn pri" data-ap="${esc(i.id)}" ${ap >= 16 ? 'disabled' : ''}>Aprovar</button>` : ''}${i.status !== 'recusado' ? `<button class="btn sec" data-rc="${esc(i.id)}">Recusar</button>` : ''}</div></div></div>`).join('') : '<p class="hint">Nenhuma inscrição nesta posição.</p>');
+    <div class="ctas" style="margin:0;justify-content:flex-start"><button class="btn sec" data-ver="${esc(i.id)}">Ver prova</button>${i.status !== 'aprovado' ? `<button class="btn pri" data-ap="${esc(i.id)}" ${A.pos !== 'tecnico' && ap >= 20 ? 'disabled' : ''}>Aprovar</button>` : ''}${i.status !== 'recusado' ? `<button class="btn sec" data-rc="${esc(i.id)}">Recusar</button>` : ''}</div></div></div>`).join('') : '<p class="hint">Nenhuma inscrição nesta posição.</p>');
   $('recarr').onclick = () => { A.lista = null; drawAdmin(); };
   el.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { const i = A.lista.find(x => x.id === b.dataset.ver), d = $('dlg'); d.innerHTML = `<div class="mb">${['prova', 'aut', 'foto'].filter(k => img(i[k])).map(k => `<b>${{ prova: 'Comprovação', aut: 'Autorização do responsável', foto: 'Foto' }[k]}</b><img src="${img(i[k])}" alt="" style="width:100%;border-radius:10px">`).join('')}<button class="btn sec" id="dClose">Fechar</button></div>`; d.showModal(); $('dClose').onclick = () => d.close(); });
   el.querySelectorAll('[data-ap]').forEach(b => b.onclick = async () => {
@@ -297,6 +301,8 @@ async function admInsc(el) {
     $('okR').onclick = async () => { const m = $('mot').value.trim(); await API.setStatus(i.id, 'recusado', m); if (i.status === 'aprovado') await API.apagarAtleta(i.id); i.status = 'recusado'; i.motivo = m; d.close(); S.atletas = await API.atletas(); drawA(); drawAdmin(); };
   });
 }
+const nomeG = g => g.fase === 'quartas' ? 'Duelo ' + g.nome : g.fase === 'final' ? 'Final' : 'Grupo ' + g.nome;
+const passam = g => g.fase === 'fase1' ? 2 : 1;
 function sortear(ids) {
   const byTime = {}; ids.forEach(id => { const t = (atleta(id).time || '').toLowerCase(); (byTime[t] = byTime[t] || []).push(id); });
   Object.values(byTime).forEach(l => l.sort(() => Math.random() - .5));
@@ -306,42 +312,58 @@ function sortear(ids) {
   let gi = 0; order.forEach(id => { let t = 0; while (gs[gi].length >= cap(gi) && t++ < k) gi = (gi + 1) % k; gs[gi].push(id); gi = (gi + 1) % k; });
   return gs;
 }
+const LET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 async function admGrupos(el) {
   const G = S.grupos.filter(g => g.pos === A.pos).sort(ordemG), ap = S.atletas.filter(a => a.pos === A.pos);
-  const emGrupo = new Set(G.filter(g => g.fase === 'peneira').flatMap(g => g.atletas));
-  const livres = ap.filter(a => !emGrupo.has(a.id));
-  const pen = G.filter(g => g.fase !== 'final'), venc = pen.filter(g => g.resultado && g.resultado.publicado).map(g => notas(g)[0].id);
-  el.innerHTML = `<div class="card"><p><b>${ap.length} aprovados</b> em ${posN(A.pos)}. ${livres.length} sem grupo na peneira.</p><div class="ctas" style="justify-content:flex-start">
-    ${!G.length && ap.length > 4 ? `<button class="btn pri" id="sortP">Sortear grupos da peneira</button>` : ''}
-    ${!G.length && ap.length >= 2 && ap.length <= 4 ? `<button class="btn pri" id="dirF">Criar final direta (${ap.length} atletas)</button>` : ''}
-    ${pen.length && venc.length === pen.length && !G.some(g => g.fase === 'final') ? `<button class="btn pri" id="mkF">Criar final com os ${venc.length} vencedores</button>` : ''}
-    </div><p class="hint">Grave a tela ao sortear pra postar nos stories, como diz o regulamento. Se a peneira deixar mais de 4 vencedores, crie a peneira 2 apagando a final e sorteando de novo com os vencedores.</p></div>` +
+  const f1 = G.filter(g => g.fase === 'fase1'), qf = G.filter(g => g.fase === 'quartas'), fin = G.find(g => g.fase === 'final');
+  const pub = l => l.length && l.every(g => g.resultado && g.resultado.publicado);
+  const class1 = pub(f1) ? f1.map(g => notas(g).slice(0, 2).map(r => r.id)) : null; // [[1º,2º],...]
+  const vencQ = pub(qf) ? qf.map(g => notas(g)[0]).sort((x, y) => (y.n - x.n) || (y.dz - x.dz) || (y.tot - x.tot)).slice(0, 4).map(r => r.id) : null;
+  let acao = '';
+  if (!G.length && ap.length > 4) acao = `<button class="btn pri" id="mkF1">Sortear grupos da 1ª fase (${ap.length} atletas)</button>`;
+  else if (!G.length && ap.length >= 2) acao = `<button class="btn pri" id="mkFin0">Criar final direta (${ap.length} atletas)</button>`;
+  else if (class1 && !qf.length && !fin) acao = class1.flat().length > 4 ? `<button class="btn pri" id="mkQF">Sortear duelos das quartas (${class1.flat().length} classificados)</button>` : `<button class="btn pri" id="mkFin1">Criar final com os ${class1.flat().length} classificados</button>`;
+  else if (vencQ && !fin) acao = `<button class="btn pri" id="mkFin2">Criar final com os 4 melhores vencedores</button>`;
+  el.innerHTML = `<div class="card"><p><b>${ap.length} aprovados</b> em ${posN(A.pos)}.</p><div class="ctas">${acao}</div>
+    <p class="hint">1ª fase e quartas: votação só na enquete dos stories (48h). Digite aqui os votos de cada um e publique. Só a final abre votação no site. Grave a tela nos sorteios pra postar nos stories. Empate: faça a enquete extra de 24h e digite os votos dela na coluna Desempate.</p></div>` +
     G.map(g => {
-      const r = g.resultado || {};
-      return `<div class="card group"><h3>${FASES[g.fase]} · Grupo ${esc(g.nome)}<span>${g.aberto ? 'VOTAÇÃO ABERTA' : 'fechada'}${r.publicado ? ' · resultado publicado' : ''}</span></h3>
-      <table style="width:100%;border-collapse:collapse;margin-top:8px"><tr><th style="text-align:left">Atleta</th><th>Votos site</th><th>Votos enquete</th></tr>${g.atletas.map(id => `<tr><td>${esc(atleta(id).nome)}</td><td style="text-align:center">${esc((r.site || {})[id] ?? '-')}</td><td style="text-align:center"><input data-enq="${esc(g.id)}" data-a="${esc(id)}" inputmode="numeric" value="${esc((r.enquete || {})[id] ?? '')}" style="width:100px;min-height:40px"></td></tr>`).join('')}</table>
-      <div class="ctas" style="justify-content:flex-start"><button class="btn ${g.aberto ? 'sec' : 'pri'}" data-tog="${esc(g.id)}">${g.aberto ? 'Fechar votação' : 'Abrir votação'}</button><button class="btn sec" data-cnt="${esc(g.id)}">Contar votos do site</button><button class="btn pri" data-pub="${esc(g.id)}">Salvar enquete e publicar resultado</button><button class="btn sec" data-del="${esc(g.id)}">Apagar grupo</button></div><p class="hint" data-gm="${esc(g.id)}">Na enquete, digite o número de votos de cada atleta (no Instagram: Ver quem votou).</p></div>`;
+      const r = g.resultado || {}, fin = g.fase === 'final', dz = r.desempate || {};
+      return `<div class="card group"><div class="ghead"><h3>${FASES[g.fase]} · ${esc(nomeG(g))}</h3><span>${fin ? (g.aberto ? 'Site aberto' : 'Site fechado') : 'Só enquete'}${r.publicado ? ' · publicado' : ''} · passa${passam(g) > 1 ? 'm' : ''} ${fin ? 'o vencedor' : passam(g)}</span></div>
+      <div style="overflow-x:auto"><table><tr><th style="text-align:left">Atleta</th>${fin ? '<th>Site</th>' : ''}<th>Enquete</th><th>Desempate</th></tr>${g.atletas.map(id => `<tr><td>${esc(atleta(id).nome)}</td>${fin ? `<td style="text-align:center">${esc((r.site || {})[id] ?? '-')}</td>` : ''}<td><input data-enq="${esc(g.id)}" data-a="${esc(id)}" inputmode="numeric" value="${esc((r.enquete || {})[id] ?? '')}" style="width:90px;min-height:40px"></td><td><input data-dz="${esc(g.id)}" data-a="${esc(id)}" inputmode="numeric" value="${esc(dz[id] ?? '')}" style="width:80px;min-height:40px" placeholder="-"></td></tr>`).join('')}</table></div>
+      <div class="ctas">${fin ? `<button class="btn ${g.aberto ? 'sec' : 'pri'}" data-tog="${esc(g.id)}">${g.aberto ? 'Fechar votação no site' : 'Abrir votação no site'}</button><button class="btn sec" data-cnt="${esc(g.id)}">Contar votos do site</button>` : ''}<button class="btn pri" data-pub="${esc(g.id)}">Salvar e publicar resultado</button><button class="btn sec" data-del="${esc(g.id)}">Apagar</button></div><p class="hint" data-gm="${esc(g.id)}">Enquete: número de votos de cada um (no Instagram, em "Ver quem votou").</p></div>`;
     }).join('');
   const gm = id => el.querySelector(`[data-gm="${CSS.escape(id)}"]`);
-  const save = async g => { await API.salvarGrupo(g); S.grupos = await API.grupos(); drawV(); drawR(); drawA(); drawAdmin(); };
-  const mk = (fase, lists) => Promise.all(lists.map((l, i) => API.salvarGrupo({ id: `${A.pos}-${fase}-${'ABCDEFGH'[i]}`, pos: A.pos, fase, nome: 'ABCDEFGH'[i], atletas: l, aberto: false, resultado: null })));
-  if ($('sortP')) $('sortP').onclick = async () => { await mk('peneira', sortear(ap.map(a => a.id))); S.grupos = await API.grupos(); drawAdmin(); drawA(); };
-  if ($('dirF')) $('dirF').onclick = async () => { await mk('final', [ap.map(a => a.id)]); S.grupos = await API.grupos(); drawAdmin(); drawA(); };
-  if ($('mkF')) $('mkF').onclick = async () => { await mk('final', [venc]); S.grupos = await API.grupos(); drawAdmin(); drawA(); };
+  const reload = async () => { S.grupos = await API.grupos(); drawV(); drawR(); drawA(); drawStatus(); drawAdmin(); };
+  const save = async g => { await API.salvarGrupo(g); await reload(); };
+  const mk = async (fase, lists) => { await Promise.all(lists.map((l, i) => API.salvarGrupo({ id: `${A.pos}-${fase}-${LET[i]}`, pos: A.pos, fase, nome: fase === 'final' ? '' : (fase === 'quartas' ? String(i + 1) : LET[i]), atletas: l, aberto: false, resultado: null }))); await reload(); };
+  const on = (id, f) => { if ($(id)) $(id).onclick = f; };
+  on('mkF1', () => mk('fase1', sortear(ap.map(a => a.id))));
+  on('mkFin0', () => mk('final', [ap.map(a => a.id)]));
+  on('mkFin1', () => mk('final', [class1.flat()]));
+  on('mkFin2', () => mk('final', [vencQ]));
+  on('mkQF', () => { // 1º de um grupo x 2º de outro, por sorteio
+    const firsts = class1.map(c => c[0]).sort(() => Math.random() - .5), n = firsts.length;
+    const seconds = class1.map(c => c[1]).filter(Boolean);
+    const pairs = firsts.map((f, i) => { const gi = class1.findIndex(c => c[0] === f); return [f, seconds[(gi + 1) % seconds.length]]; });
+    return mk('quartas', n > 1 ? pairs : [class1.flat()]);
+  });
+  const ler = (attr, g) => { const o = {}; let ok = true; el.querySelectorAll(`[data-${attr}="${CSS.escape(g.id)}"]`).forEach(i => { const v = i.value.trim(); if (v === '') { if (attr === 'enq') ok = false; return; } if (!/^\d+$/.test(v)) ok = false; o[i.dataset.a] = +v; }); return ok ? o : null; };
   el.querySelectorAll('[data-tog]').forEach(b => b.onclick = () => { const g = { ...S.grupos.find(x => x.id === b.dataset.tog) }; g.aberto = !g.aberto; save(g); });
   el.querySelectorAll('[data-cnt]').forEach(b => b.onclick = async () => { const g = { ...S.grupos.find(x => x.id === b.dataset.cnt) }; const c = await API.contarVotos(g.id); g.resultado = { ...(g.resultado || {}), site: Object.fromEntries(g.atletas.map(a => [a, c[a] || 0])), publicado: (g.resultado || {}).publicado || false }; await save(g); });
   el.querySelectorAll('[data-pub]').forEach(b => b.onclick = async () => {
-    const g = { ...S.grupos.find(x => x.id === b.dataset.pub) }, enq = {};
-    let ok = true; el.querySelectorAll(`[data-enq="${CSS.escape(g.id)}"]`).forEach(i => { const v = i.value.trim(); if (!/^\d+$/.test(v)) ok = false; enq[i.dataset.a] = +v; });
-    if (!ok) { toast(gm(g.id), 'Preencha os votos da enquete de todos, só com números.'); return; }
-    if (g.aberto) { toast(gm(g.id), 'Feche a votação antes de publicar.'); return; }
-    const c = await API.contarVotos(g.id);
-    g.resultado = { site: Object.fromEntries(g.atletas.map(a => [a, c[a] || 0])), enquete: enq, publicado: true };
+    const g = { ...S.grupos.find(x => x.id === b.dataset.pub) }, enq = ler('enq', g), dz = ler('dz', g);
+    if (!enq || !dz) { toast(gm(g.id), 'Preencha os votos da enquete de todos, só com números.'); return; }
+    if (g.aberto) { toast(gm(g.id), 'Feche a votação no site antes de publicar.'); return; }
+    const res = { enquete: enq, desempate: dz, publicado: true };
+    if (g.fase === 'final') { const c = await API.contarVotos(g.id); res.site = Object.fromEntries(g.atletas.map(a => [a, c[a] || 0])); }
+    g.resultado = res;
+    const R = notas(g), k = passam(g) - 1;
+    if (R[k + 1] && Math.abs(R[k].n - R[k + 1].n) < 0.05 && R[k].dz === R[k + 1].dz) toast(gm(g.id), 'Atenção: empate na vaga. Faça a enquete extra de 24h e preencha a coluna Desempate.');
     await save(g);
   });
   el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-    const d = $('dlg'); d.innerHTML = `<div class="mb"><b>Apagar este grupo?</b><p class="hint">Os votos já dados continuam guardados, mas o grupo some do site.</p><button class="btn pri" id="okD">Apagar</button><button class="btn sec" id="dClose">Cancelar</button></div>`; d.showModal();
-    $('dClose').onclick = () => d.close(); $('okD').onclick = async () => { await API.apagarGrupo(b.dataset.del); S.grupos = await API.grupos(); d.close(); drawAdmin(); drawV(); drawR(); drawA(); };
+    const d = $('dlg'); d.innerHTML = `<div class="mb"><b>Apagar?</b><p class="hint">Os votos já dados continuam guardados, mas isto some do site.</p><button class="btn pri" id="okD">Apagar</button><button class="btn sec" id="dClose">Cancelar</button></div>`; d.showModal();
+    $('dClose').onclick = () => d.close(); $('okD').onclick = async () => { await API.apagarGrupo(b.dataset.del); d.close(); await reload(); };
   });
 }
 
@@ -350,7 +372,7 @@ async function admGrupos(el) {
   const ICON = '<svg class="ic" viewBox="0 0 64 64"><defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b8"/><stop offset=".5" stop-color="#e6c35c"/><stop offset="1" stop-color="#b8902f"/></linearGradient></defs><path fill="url(#gg)" stroke="#8a6a14" stroke-width="1.5" stroke-linejoin="round" d="M32 4l8 17 18 2-13 12 4 18-17-9-17 9 4-18L6 23l18-2z"/><rect x="18" y="54" width="28" height="7" rx="2" fill="#81974F"/></svg>';
   $('heroCtas').innerHTML = `<a class="btn pri" href="#votar">Votar</a><a class="btn sec" href="#inscricao">Inscrever atleta</a>`;
   $('posGrid').innerHTML = POS.map(p => `<div class="tro">${ICON}<div class="nm"><small>Melhor</small><b>${p.n}</b></div></div>`).join('');
-  const TL = [['Em breve', 'Inscrições abertas no site'], ['Depois das inscrições', 'Lista dos participantes e sorteio dos grupos'], ['1ª fase', 'Peneira: votação nos grupos de 4'], ['Final', 'Os 4 melhores de cada posição'], ['Revelação', 'Um troféu por dia, às 18h, no @winnersvolei']];
+  const TL = [['Em breve', 'Inscrições abertas no site · até 20 por posição'], ['Depois das inscrições', 'Lista dos participantes e sorteio dos grupos'], ['1ª fase · 48h', 'Grupos de 4 na enquete dos stories · passam 2'], ['Quartas · 48h', 'Duelos 1 contra 1 na enquete · os 4 melhores vencedores avançam'], ['Final · 48h', '4 finalistas · voto no site + enquete'], ['Revelação', 'Um troféu por dia, às 18h, no @winnersvolei']];
   $('timeline').innerHTML = TL.map(([d, t]) => `<li><b>${d}</b><span>${t}</span></li>`).join('');
   drawNav(); bindForm(); inAppWarn();
   $('burger').onclick = () => toggleMenu($('menu').hidden);
