@@ -226,7 +226,7 @@ const idade = v => { const d = new Date(v + 'T12:00'), n = new Date(); let a = n
 async function drawI() {
   $('inscLogin').innerHTML = loginHTML('1 inscrição por conta'); bindLogin($('inscLogin'));
   const f = $('fInsc'), st = $('inscStatus');
-  if (!S.cfg.inscricoes) { st.innerHTML = `<div class="card" style="margin-top:12px"><b>As inscrições estão fechadas.</b><p class="hint">Elas abrem em 10/12, 12h, e vão até 17/12, 23h59.</p></div>`; f.hidden = true; return; }
+  if (!S.cfg.inscricoes) { st.innerHTML = `<div class="card" style="margin-top:12px"><b>As inscrições estão fechadas.</b><p class="hint">A data de abertura sai em breve no site e no @winnersvolei.</p>${isAdmin() ? '<p class="hint"><b>Você é o organizador:</b> pra abrir, vá em <a href="#admin">Painel</a> › Configuração › Abrir inscrições.</p>' : ''}</div>`; f.hidden = true; return; }
   if (S.user && S.insc === null) { try { S.insc = (await API.minhaInscricao(S.user.uid)) || false; } catch (e) { S.insc = false; } }
   if (S.user && S.insc) {
     const L = { pendente: 'Recebida, em análise pela organização.', aprovado: 'Aprovada! Você está no Prêmio.', recusado: 'Não aprovada.' };
