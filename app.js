@@ -45,6 +45,10 @@ async function firebaseAPI(cfg) {
     cadastrarTime: (uid, d) => { const b = writeBatch(db); b.set(doc(db, 'nomesTimes', d.key), { uid, t: serverTimestamp() }); b.set(doc(db, 'times', uid), { ...d, uid, status: 'pendente', t: serverTimestamp() }); return b.commit(); },
     times: async () => (await getDocs(query(collection(db, 'times'), orderBy('t')))).docs.map(d => ({ id: d.id, ...d.data() })),
     setTime: (id, d) => updateDoc(doc(db, 'times', id), d),
+    // vitrine pública dos times aprovados (só nome, @ e logo; dados do responsável ficam em times/)
+    timesPub: async () => (await getDocs(query(collection(db, 'config'), where('tipo', '==', 'time')))).docs.map(d => d.data()),
+    pubTime: (uid, d) => setDoc(doc(db, 'config', 'time_' + uid), { tipo: 'time', ...d }),
+    despubTime: uid => deleteDoc(doc(db, 'config', 'time_' + uid)),
     liberarNome: k => deleteDoc(doc(db, 'nomesTimes', k)),
     vagaUsada: async vid => { try { return (await getDoc(doc(db, 'vagas', vid))).exists(); } catch (e) { return false; } },
     // inscrição + vaga do time na posição, juntas: se uma falhar, nenhuma é gravada
@@ -83,6 +87,7 @@ function demoAPI() {
     grp.push({ id: p.id + '-final-A', pos: p.id, fase: 'final', nome: '', atletas: fins, aberto: true, resultado: null });
   });
   let cb = () => { }, user = null, cfg = { inscricoes: true }; const tms = { outro: { nome: 'Tigres Vôlei', key: 'tigres-volei', ig: '@tigres', cidade: 'São Paulo', respNome: 'Rafa', respFunc: 'Dono', respZap: '11 90000-0000', respIg: '@rafa', email: 'rafa@gmail.com', uid: 'outro', status: 'aprovado' } };
+  const pub = { outro: { uid: 'outro', nome: 'Tigres Vôlei', ig: '@tigres', logo: '' } };
   const delay = v => new Promise(r => setTimeout(() => r(v), 150));
   return {
     demo: true,
@@ -98,6 +103,7 @@ function demoAPI() {
     cadastrarTime: async (uid, d) => { tms[uid] = { ...d, uid, status: 'pendente' }; },
     times: () => delay(Object.entries(tms).map(([id, v]) => ({ id, ...v }))),
     setTime: async (id, d) => { Object.assign(tms[id], d); },
+    timesPub: () => delay(Object.values(pub)), pubTime: async (uid, d) => { pub[uid] = d; }, despubTime: async uid => { delete pub[uid]; },
     liberarNome: async () => { },
     vagaUsada: async vid => delay(Object.values(insc).some(v => v.vaga === vid && v.status !== 'recusado')),
     inscrever: async (chave, d) => { if (insc[chave]) throw new Error('permission-denied'); insc[chave] = { ...d, status: 'pendente' }; },
@@ -115,7 +121,7 @@ function demoAPI() {
 }
 
 /* ---------- estado ---------- */
-const S = { time: undefined, user: null, atletas: [], grupos: [], votos: {}, cfg: {}, tabA: 'ponteiro', tabV: 'ponteiro', tabR: 'ponteiro', insc: null };
+const S = { timesPub: [], time: undefined, user: null, atletas: [], grupos: [], votos: {}, cfg: {}, tabA: 'ponteiro', tabV: 'ponteiro', tabR: 'ponteiro', insc: null };
 const isAdmin = () => S.user && (API.demo || (window.ADMINS || []).includes(S.user.email));
 const atleta = id => S.atletas.find(a => a.id === id) || { id, nome: '(removido)' };
 const notas = g => {
@@ -255,14 +261,15 @@ function drawCont() {
 function drawTimes() {
   const M = new Map();
   S.atletas.forEach(x => { if (!x.time) return; const k = timeKey(x.time); const t = M.get(k) || { nome: x.time, ig: x.timeIg || '', logo: img(x.timeLogo), pos: [] }; if (!t.ig && x.timeIg) t.ig = x.timeIg; if (!t.logo && img(x.timeLogo)) t.logo = x.timeLogo; t.pos.push(x.pos); M.set(k, t); });
+  (S.timesPub || []).forEach(p => { if (!p.nome) return; const k = timeKey(p.nome), t = M.get(k); if (t) { if (!t.logo && img(p.logo)) t.logo = p.logo; if (!t.ig && p.ig) t.ig = p.ig; } else M.set(k, { nome: p.nome, ig: p.ig || '', logo: img(p.logo), pos: [] }); });
   const L = [...M.values()].sort((a, b) => b.pos.length - a.pos.length || a.nome.localeCompare(b.nome, 'pt'));
   $('timesSec').hidden = !L.length;
   const ini = n => n.replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(w => w.length > 2 || /\d/.test(w)).slice(0, 2).map(w => w[0]).join('').toUpperCase() || n.slice(0, 2).toUpperCase();
-  $('timesN').textContent = L.length ? `${L.length} time${L.length > 1 ? 's' : ''} com atletas confirmados.` : '';
+  $('timesN').textContent = L.length ? `${L.length} time${L.length > 1 ? 's' : ''} confirmado${L.length > 1 ? 's' : ''}.` : '';
   const logoEl = (t, rep) => { const ig = t.ig.replace(/^@/, ''); const tag = ig ? 'a' : 'div'; return `<${tag} class="tlogo${rep ? ' rep' : ''}"${ig ? ` href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener"` : ''}${rep ? ' tabindex="-1"' : ''}>${t.logo ? `<img class="tav" src="${t.logo}" alt="${rep ? '' : 'Logo ' + esc(t.nome)}" loading="lazy">` : `<span class="tav">${esc(ini(t.nome))}</span>`}<b>${esc(t.nome)}</b></${tag}>`; };
   const half = []; if (L.length) while (half.length < Math.max(Math.ceil(Math.max(innerWidth, screen.width || 0, 1280) / 110) + 2, L.length)) half.push(...L);
   $('timesMq').innerHTML = L.length ? `<div class="mtrack" style="animation-duration:${Math.max(20, half.length * 3)}s">${half.map((t, i) => logoEl(t, i >= L.length)).join('')}<div aria-hidden="true" style="display:contents">${half.map(t => logoEl(t, true)).join('')}</div></div>` : '';
-  $('timesGrid').innerHTML = L.map(t => { const ig = t.ig.replace(/^@/, ''); const tag = ig ? 'a' : 'div'; return `<${tag} class="tcard"${ig ? ` href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener"` : ''}>${t.logo ? `<img class="tav" src="${t.logo}" alt="Logo ${esc(t.nome)}" loading="lazy">` : `<span class="tav">${esc(ini(t.nome))}</span>`}<span class="tinfo"><b>${esc(t.nome)}</b>${ig ? `<small>@${esc(ig)}</small>` : ''}<small class="tpos">${t.pos.length} atleta${t.pos.length > 1 ? 's' : ''} · ${POS.filter(p => t.pos.includes(p.id)).map(p => p.n).join(', ')}</small></span></${tag}>`; }).join('');
+  $('timesGrid').innerHTML = L.map(t => { const ig = t.ig.replace(/^@/, ''); const tag = ig ? 'a' : 'div'; return `<${tag} class="tcard"${ig ? ` href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener"` : ''}>${t.logo ? `<img class="tav" src="${t.logo}" alt="Logo ${esc(t.nome)}" loading="lazy">` : `<span class="tav">${esc(ini(t.nome))}</span>`}<span class="tinfo"><b>${esc(t.nome)}</b>${ig ? `<small>@${esc(ig)}</small>` : ''}<small class="tpos">${t.pos.length ? `${t.pos.length} atleta${t.pos.length > 1 ? 's' : ''} · ${POS.filter(p => t.pos.includes(p.id)).map(p => p.n).join(', ')}` : 'Time confirmado · atletas em breve'}</small></span></${tag}>`; }).join('');
 }
 function drawStatus() {
   $('statusTxt').innerHTML = '<b></b>' + (S.cfg.inscricoes ? 'Inscrições abertas · gratuitas' : S.grupos.some(g => g.aberto && g.fase === 'final') ? 'Final aberta · vote aqui e no Instagram' : 'Inscrições em breve · voto 100% popular');
@@ -372,17 +379,31 @@ async function admCfg(el) {
   el.innerHTML = `<div class="card"><h3>Inscrições</h3><p>Agora estão <b>${S.cfg.inscricoes ? 'ABERTAS' : 'FECHADAS'}</b>.</p><button class="btn pri" id="tgI">${S.cfg.inscricoes ? 'Fechar inscrições' : 'Abrir inscrições'}</button></div>`;
   $('tgI').onclick = async () => { await API.setConfig({ inscricoes: !S.cfg.inscricoes }); S.cfg.inscricoes = !S.cfg.inscricoes; drawAdmin(); drawI(); drawStatus(); };
 }
+async function publicar(t) {
+  try {
+    const d = { uid: t.id, nome: t.nome, ig: t.ig || '', logo: img(t.logo) ? await compress(t.logo, 200, .85) : '' };
+    await API.pubTime(t.id, d); S.timesPub = [...S.timesPub.filter(p => p.uid !== t.id), d]; drawTimes();
+  } catch (e) { console.error(e); }
+}
+// times aprovados antes da vitrine existir (ou recusados depois) ficam em dia quando o admin abre a aba Times
+async function syncPub(T) {
+  for (const t of T) {
+    const p = S.timesPub.find(x => x.uid === t.id);
+    if (t.status === 'aprovado' && (!p || p.nome !== t.nome || (!p.logo && img(t.logo)))) await publicar(t);
+    if (t.status !== 'aprovado' && p) { await API.despubTime(t.id).catch(() => { }); S.timesPub = S.timesPub.filter(x => x.uid !== t.id); drawTimes(); }
+  }
+}
 async function admTimes(el) {
-  if (!A.times) A.times = await API.times();
+  if (!A.times) { A.times = await API.times(); syncPub(A.times); }
   const T = A.times, n = s => T.filter(t => t.status === s).length;
   el.innerHTML = `<p><b>${n('aprovado')} aprovados · ${n('pendente')} em análise · ${n('recusado')} recusados</b> <button class="btn sec" id="recT" style="min-height:36px;padding:0 14px">Recarregar</button></p>` + (T.length ? T.map((t, k) => `<div class="card" style="margin-top:10px">${img(t.logo) ? `<img src="${img(t.logo)}" alt="" style="width:64px;height:64px;object-fit:contain;border-radius:50%;background:#fff;float:right">` : ''}<b>${k + 1}. ${esc(t.nome)}</b> · ${esc(t.ig)}${t.camps ? `<br><small>Campeonatos: ${esc(t.camps)}</small>` : ''}<br><small>Responsável: ${esc(t.respNome)} (${esc(t.respFunc)}) · WhatsApp ${esc(t.respZap)} · ${esc(t.email)}</small>${T.some(o => o !== t && o.status !== 'recusado' && timeSolto(o.nome) && timeSolto(o.nome) === timeSolto(t.nome)) ? '<br><small style="color:#b3261e"><b>⚠ Nome parecido com outro time cadastrado.</b> Confira se não é o mesmo time.</small>' : ''}<br><span class="badge">${esc(t.status)}${t.motivo ? ': ' + esc(t.motivo) : ''}</span><div class="ctas" style="margin:8px 0 0;justify-content:flex-start">${t.status !== 'aprovado' ? `<button class="btn pri" data-tap="${esc(t.id)}">Aprovar time</button>` : ''}${t.status !== 'recusado' ? `<button class="btn sec" data-trc="${esc(t.id)}">Recusar</button>` : ''}</div></div>`).join('') : '<p class="hint">Nenhum time cadastrado ainda.</p>');
   $('recT').onclick = () => { A.times = null; drawAdmin(); };
-  el.querySelectorAll('[data-tap]').forEach(b => b.onclick = async () => { const t = T.find(x => x.id === b.dataset.tap); b.disabled = true; await API.setTime(t.id, { status: 'aprovado', motivo: '' }); t.status = 'aprovado'; t.motivo = ''; drawAdmin(); });
+  el.querySelectorAll('[data-tap]').forEach(b => b.onclick = async () => { const t = T.find(x => x.id === b.dataset.tap); b.disabled = true; await API.setTime(t.id, { status: 'aprovado', motivo: '' }); t.status = 'aprovado'; t.motivo = ''; await publicar(t); drawAdmin(); });
   el.querySelectorAll('[data-trc]').forEach(b => b.onclick = () => {
     const t = T.find(x => x.id === b.dataset.trc), d = $('dlg');
     d.innerHTML = `<div class="mb"><label>Motivo da recusa (o responsável vê)<input id="motT" maxlength="200"></label><p class="hint">Recusar libera o nome do time pra outro cadastro.</p><button class="btn pri" id="okRT">Recusar time</button><button class="btn sec" id="dClose">Cancelar</button></div>`; d.showModal();
     $('dClose').onclick = () => d.close();
-    $('okRT').onclick = async () => { const m = $('motT').value.trim(); await API.setTime(t.id, { status: 'recusado', motivo: m }); await API.liberarNome(t.key).catch(() => { }); t.status = 'recusado'; t.motivo = m; d.close(); drawAdmin(); };
+    $('okRT').onclick = async () => { const m = $('motT').value.trim(); await API.setTime(t.id, { status: 'recusado', motivo: m }); await API.liberarNome(t.key).catch(() => { }); await API.despubTime(t.id).catch(() => { }); S.timesPub = S.timesPub.filter(p => p.uid !== t.id); drawTimes(); t.status = 'recusado'; t.motivo = m; d.close(); drawAdmin(); };
   });
 }
 async function admInsc(el) {
@@ -540,6 +561,7 @@ function hero3d() {
   catch (e) { API = demoAPI(); }
   if (API.demo) $('demoBar').hidden = false;
   try { [S.cfg, S.atletas, S.grupos] = await Promise.all([API.config(), API.atletas(), API.grupos()]); } catch (e) { console.error(e); }
+  try { S.timesPub = await API.timesPub(); } catch (e) { S.timesPub = []; }
   drawA(); drawV(); drawR(); drawI(); drawStatus(); drawCont(); TLdraw(); drawTimes();
   API.onAuth(async u => {
     S.user = u; S.votos = {}; S.insc = null; S.time = undefined; A.lista = null;
