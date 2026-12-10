@@ -330,12 +330,11 @@ function bindForm() {
     btn.disabled = true; toast(msg, 'Preparando as imagens...');
     try {
       const d = {}; ['nome', 'ig', 'pos', 'nasc', 'cat', 'zap', 'conq', 'camp', 'provaLink', 'cred'].forEach(k => d[k] = f[k].value.trim());
-      d.email = S.user.email; d.uid = S.user.uid;
+      d.email = S.user.email; d.uid = S.user.uid; d.decl = 'Declaração de veracidade aceita em ' + new Date().toLocaleString('pt-BR');
       const T = S.time; d.time = T.nome; d.timeKey = T.key; d.respNome = T.respNome; d.respFunc = T.respFunc; d.vaga = d.pos + '__' + S.user.uid;
       if (await API.vagaUsada(d.vaga)) { toast(msg, `O ${T.nome} já indicou um atleta em ${posN(d.pos)}. Cada time indica só 1 atleta por posição.`); btn.disabled = false; return; }
       const chave = await chaveAtleta(f.cpf.value);
       d.foto = await compress(f.foto.files[0], 900, .82);
-      d.prova = await compress(f.prova.files[0], 1300, .75);
       d.aut = f.aut.files[0] ? await compress(f.aut.files[0], 1300, .75) : '';
       toast(msg, 'Enviando...');
       await API.inscrever(chave, d);
@@ -402,7 +401,7 @@ async function admInsc(el) {
     ${img(i.foto) ? `<img src="${img(i.foto)}" alt="" style="width:90px;height:110px;object-fit:cover;border-radius:10px">` : ''}
     <div style="flex:1 1 260px"><b>${n + 1}. ${esc(i.nome)}</b> · ${esc(i.ig)} · ${esc(i.time)}<br><small>${esc(i.conq)} · ${esc(i.camp)} · ${esc(i.cat)} · nasc. ${esc(i.nasc)}${i.nasc && idade(i.nasc) < 18 ? ' · <b>MENOR</b>' : ''}</small><br><small>Indicado por ${esc(i.respNome)} (${esc(i.respFunc)}) · ${esc(i.email)} · WhatsApp ${esc(i.zap)}</small>${i.provaLink && /^https:\/\//.test(i.provaLink) ? `<br><small><a href="${esc(i.provaLink)}" target="_blank" rel="noopener">link da prova</a></small>` : ''}
     <br><span class="badge">${esc(i.status)}${i.motivo ? ': ' + esc(i.motivo) : ''}</span></div>
-    <div class="ctas" style="margin:0;justify-content:flex-start"><button class="btn sec" data-ver="${esc(i.id)}">Ver prova</button>${i.status !== 'aprovado' ? `<button class="btn pri" data-ap="${esc(i.id)}" ${A.pos !== 'tecnico' && ap >= 20 ? 'disabled' : ''}>Aprovar</button>` : ''}${i.status !== 'recusado' ? `<button class="btn sec" data-rc="${esc(i.id)}">Recusar</button>` : ''}</div></div></div>`).join('') : '<p class="hint">Nenhuma inscrição nesta posição.</p>');
+    <div class="ctas" style="margin:0;justify-content:flex-start"><button class="btn sec" data-ver="${esc(i.id)}">Ver fotos</button>${i.status !== 'aprovado' ? `<button class="btn pri" data-ap="${esc(i.id)}" ${A.pos !== 'tecnico' && ap >= 20 ? 'disabled' : ''}>Aprovar</button>` : ''}${i.status !== 'recusado' ? `<button class="btn sec" data-rc="${esc(i.id)}">Recusar</button>` : ''}</div></div></div>`).join('') : '<p class="hint">Nenhuma inscrição nesta posição.</p>');
   $('recarr').onclick = () => { A.lista = null; drawAdmin(); };
   el.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { const i = A.lista.find(x => x.id === b.dataset.ver), d = $('dlg'); d.innerHTML = `<div class="mb">${['prova', 'aut', 'foto'].filter(k => img(i[k])).map(k => `<b>${{ prova: 'Comprovação', aut: 'Autorização do responsável', foto: 'Foto' }[k]}</b><img src="${img(i[k])}" alt="" style="width:100%;border-radius:10px">`).join('')}<button class="btn sec" id="dClose">Fechar</button></div>`; d.showModal(); $('dClose').onclick = () => d.close(); });
   el.querySelectorAll('[data-ap]').forEach(b => b.onclick = async () => {
