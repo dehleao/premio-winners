@@ -10,7 +10,15 @@ service cloud.firestore {
     function logado() { return request.auth != null; }
     function grupo(g) { return get(/databases/$(database)/documents/grupos/$(g)).data; }
 
-    match /config/{id}   { allow read: if true; allow write: if admin(); }
+    match /config/{id}   { allow read: if true; allow write: if admin();
+      // vitrine pública do time (config/time_{uid}): o responsável de um time aprovado publica nome, @ e logo do próprio time
+      allow create, update: if logado() && id == 'time_' + request.auth.uid
+        && meuTime().status == 'aprovado'
+        && request.resource.data.keys().hasOnly(['tipo', 'uid', 'nome', 'ig', 'logo'])
+        && request.resource.data.tipo == 'time' && request.resource.data.uid == request.auth.uid
+        && request.resource.data.nome == meuTime().nome && request.resource.data.ig == meuTime().ig
+        && request.resource.data.logo is string && request.resource.data.logo.size() < 400000;
+    }
     match /atletas/{id}  { allow read: if true; allow write: if admin(); }
     match /grupos/{id}   { allow read: if true; allow write: if admin(); }
 
@@ -43,7 +51,10 @@ service cloud.firestore {
         && request.resource.data.t == request.time
         && !exists(/databases/$(database)/documents/nomesTimes/$(request.resource.data.key))
         && getAfter(/databases/$(database)/documents/nomesTimes/$(request.resource.data.key)).data.uid == uid;
-      allow update, delete: if admin();
+      allow update: if admin() || (logado() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['logo'])
+        && request.resource.data.logo is string && request.resource.data.logo.size() < 400000);
+      allow delete: if admin();
     }
     match /nomesTimes/{k} {
       allow get: if true;

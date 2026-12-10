@@ -54,6 +54,7 @@ async function firebaseAPI(cfg) {
     cadastrarTime: (uid, d) => { const b = writeBatch(db); b.set(doc(db, 'nomesTimes', d.key), { uid, t: serverTimestamp() }); b.set(doc(db, 'times', uid), { ...d, uid, status: 'pendente', t: serverTimestamp() }); return b.commit(); },
     times: async () => (await getDocs(query(collection(db, 'times'), orderBy('t')))).docs.map(d => ({ id: d.id, ...d.data() })),
     setTime: (id, d) => updateDoc(doc(db, 'times', id), d),
+    setLogo: (uid, logo) => updateDoc(doc(db, 'times', uid), { logo }),
     // vitrine pública dos times aprovados (só nome, @ e logo; dados do responsável ficam em times/)
     timesPub: async () => (await getDocs(query(collection(db, 'config'), where('tipo', '==', 'time')))).docs.map(d => d.data()),
     pubTime: (uid, d) => setDoc(doc(db, 'config', 'time_' + uid), { tipo: 'time', ...d }),
@@ -113,6 +114,7 @@ function demoAPI() {
     cadastrarTime: async (uid, d) => { tms[uid] = { ...d, uid, status: 'pendente' }; },
     times: () => delay(Object.entries(tms).map(([id, v]) => ({ id, ...v }))),
     setTime: async (id, d) => { Object.assign(tms[id], d); },
+    setLogo: async (uid, logo) => { tms[uid].logo = logo; },
     timesPub: () => delay(Object.values(pub)), pubTime: async (uid, d) => { pub[uid] = d; }, despubTime: async uid => { delete pub[uid]; },
     liberarNome: async () => { },
     vagaUsada: async vid => delay(Object.values(insc).some(v => v.vaga === vid && v.status !== 'recusado')),
@@ -324,9 +326,27 @@ async function drawI() {
   const L = { pendente: 'em análise', aprovado: 'aprovada', recusado: 'não aprovada' };
   const usadas = (S.insc || []).filter(i => i.status !== 'recusado');
   st.innerHTML = `<div class="card" style="margin-top:12px"><b>${esc(T.nome)}</b> · ${esc(T.ig)}<p>${TL[T.status] || ''}${T.motivo ? ' Motivo: ' + esc(T.motivo) : ''}</p>${T.status === 'aprovado' ? `<div class="posok">${POS.map(p => { const i = usadas.find(x => x.pos === p.id); return `<div class="${i ? 'on' : ''}"><small>${p.l}</small><b>${i ? esc(i.nome) + ' · ' + L[i.status] : 'vaga livre'}</b></div>`; }).join('')}</div>` : ''}<p class="hint">Responsável: ${esc(T.respNome)} (${esc(T.respFunc)}). Dúvidas: botão Fale conosco.</p></div>`;
+  if (T.status !== 'recusado') logoBox(st, T);
   if (T.status !== 'aprovado') return;
   [...$('selPos').options].forEach(o => { if (o.value) { o.disabled = usadas.some(i => i.pos === o.value); o.textContent = posN(o.value) + (o.disabled ? ' (já indicado)' : ''); } });
   f.hidden = usadas.length >= POS.length;
+}
+// logo do time: o responsável envia (ou troca) aqui, e o time aprovado aparece com ela na faixa de times participantes
+function logoBox(st, T) {
+  const tem = img(T.logo), p = S.timesPub.find(x => x.uid === S.user.uid);
+  if (tem && T.status === 'aprovado' && (!p || !p.logo)) publicar({ ...T, id: S.user.uid });
+  const box = document.createElement('div'); box.className = 'card'; box.style.marginTop = '12px';
+  box.innerHTML = `<div style="display:flex;gap:14px;align-items:center">${tem ? `<img src="${tem}" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:contain;background:#fff;flex:none;box-shadow:inset 0 0 0 2px rgba(226,185,78,.6)">` : ''}<div><b>${tem ? 'Logo do time' : 'Falta a logo do time'}</b><p class="hint" style="margin:4px 0 0">${tem ? 'É ela que aparece na faixa de times participantes. Pode trocar quando quiser.' : 'Envie a logo pra ela aparecer na faixa de times participantes, na página inicial. Pode ser print do perfil do time.'}</p></div></div><label class="btn ${tem ? 'sec' : 'pri'}" style="margin-top:10px;cursor:pointer">${tem ? 'Trocar logo' : 'Enviar logo'}<input type="file" accept="image/*" hidden></label><p class="hint" data-lmsg></p>`;
+  st.append(box);
+  box.querySelector('input').onchange = async e => {
+    const file = e.target.files[0], m = box.querySelector('[data-lmsg]'); if (!file) return;
+    m.textContent = 'Enviando...';
+    try {
+      const d = await compress(file, 240, .85); await API.setLogo(S.user.uid, d); T.logo = d;
+      if (T.status === 'aprovado') await publicar({ ...T, id: S.user.uid });
+      drawI();
+    } catch (err) { console.error(err); m.textContent = 'Não deu pra salvar a logo agora. Mande a logo pelo botão Fale conosco que a gente coloca.'; }
+  };
 }
 const soDig = v => String(v || '').replace(/\D/g, '');
 function idAleatorio() { const b = crypto.getRandomValues(new Uint8Array(32)); return [...b].map(x => x.toString(16).padStart(2, '0')).join(''); }
@@ -413,9 +433,10 @@ async function syncPub(T) {
 async function admTimes(el) {
   if (!A.times) { A.times = await API.times(); syncPub(A.times); }
   const T = A.times, n = s => T.filter(t => t.status === s).length;
-  el.innerHTML = `<p><b>${n('aprovado')} aprovados · ${n('pendente')} em análise · ${n('recusado')} recusados</b> <button class="btn sec" id="recT" style="min-height:36px;padding:0 14px">Recarregar</button></p>` + (T.length ? T.map((t, k) => `<div class="card" style="margin-top:10px">${img(t.logo) ? `<img src="${img(t.logo)}" alt="" style="width:64px;height:64px;object-fit:contain;border-radius:50%;background:#fff;float:right">` : ''}<b>${k + 1}. ${esc(t.nome)}</b> · ${esc(t.ig)}${t.camps ? `<br><small>Campeonatos: ${esc(t.camps)}</small>` : ''}<br><small>Responsável: ${esc(t.respNome)} (${esc(t.respFunc)}) · WhatsApp ${esc(t.respZap)} · ${esc(t.email)}</small>${T.some(o => o !== t && o.status !== 'recusado' && timeSolto(o.nome) && timeSolto(o.nome) === timeSolto(t.nome)) ? '<br><small style="color:#b3261e"><b>⚠ Nome parecido com outro time cadastrado.</b> Confira se não é o mesmo time.</small>' : ''}<br><span class="badge">${esc(t.status)}${t.motivo ? ': ' + esc(t.motivo) : ''}</span><div class="ctas" style="margin:8px 0 0;justify-content:flex-start">${t.status !== 'aprovado' ? `<button class="btn pri" data-tap="${esc(t.id)}">Aprovar time</button>` : ''}${t.status !== 'recusado' ? `<button class="btn sec" data-trc="${esc(t.id)}">Recusar</button>` : ''}</div></div>`).join('') : '<p class="hint">Nenhum time cadastrado ainda.</p>');
+  el.innerHTML = `<p><b>${n('aprovado')} aprovados · ${n('pendente')} em análise · ${n('recusado')} recusados</b> <button class="btn sec" id="recT" style="min-height:36px;padding:0 14px">Recarregar</button></p>` + (T.length ? T.map((t, k) => `<div class="card" style="margin-top:10px">${img(t.logo) ? `<img src="${img(t.logo)}" alt="" style="width:64px;height:64px;object-fit:contain;border-radius:50%;background:#fff;float:right">` : ''}<b>${k + 1}. ${esc(t.nome)}</b> · ${esc(t.ig)}${t.camps ? `<br><small>Campeonatos: ${esc(t.camps)}</small>` : ''}<br><small>Responsável: ${esc(t.respNome)} (${esc(t.respFunc)}) · WhatsApp ${esc(t.respZap)} · ${esc(t.email)}</small>${T.some(o => o !== t && o.status !== 'recusado' && timeSolto(o.nome) && timeSolto(o.nome) === timeSolto(t.nome)) ? '<br><small style="color:#b3261e"><b>⚠ Nome parecido com outro time cadastrado.</b> Confira se não é o mesmo time.</small>' : ''}<br><span class="badge">${esc(t.status)}${t.motivo ? ': ' + esc(t.motivo) : ''}</span><div class="ctas" style="margin:8px 0 0;justify-content:flex-start">${t.status !== 'aprovado' ? `<button class="btn pri" data-tap="${esc(t.id)}">Aprovar time</button>` : ''}<label class="btn sec" style="cursor:pointer">${img(t.logo) ? 'Trocar logo' : 'Enviar logo'}<input type="file" accept="image/*" hidden data-tlogo="${esc(t.id)}"></label>${t.status !== 'recusado' ? `<button class="btn sec" data-trc="${esc(t.id)}">Recusar</button>` : ''}</div></div>`).join('') : '<p class="hint">Nenhum time cadastrado ainda.</p>');
   $('recT').onclick = () => { A.times = null; drawAdmin(); };
   el.querySelectorAll('[data-tap]').forEach(b => b.onclick = async () => { const t = T.find(x => x.id === b.dataset.tap); b.disabled = true; await API.setTime(t.id, { status: 'aprovado', motivo: '' }); t.status = 'aprovado'; t.motivo = ''; await publicar(t); drawAdmin(); });
+  el.querySelectorAll('[data-tlogo]').forEach(i => i.onchange = async () => { const t = T.find(x => x.id === i.dataset.tlogo), f = i.files[0]; if (!f) return; try { const d = await compress(f, 240, .85); await API.setTime(t.id, { logo: d }); t.logo = d; if (t.status === 'aprovado') await publicar(t); } catch (e) { alert('Não deu pra salvar a logo: ' + (e.message || e)); } drawAdmin(); });
   el.querySelectorAll('[data-trc]').forEach(b => b.onclick = () => {
     const t = T.find(x => x.id === b.dataset.trc), d = $('dlg');
     d.innerHTML = `<div class="mb"><label>Motivo da recusa (o responsável vê)<input id="motT" maxlength="200"></label><p class="hint">Recusar libera o nome do time pra outro cadastro.</p><button class="btn pri" id="okRT">Recusar time</button><button class="btn sec" id="dClose">Cancelar</button></div>`; d.showModal();
