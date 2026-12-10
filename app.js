@@ -320,10 +320,10 @@ async function drawI() {
   if (!S.user) { st.innerHTML = `<div class="card" style="margin-top:12px"><b>Como funciona</b><ol class="steps"><li>O dono, ADM ou técnico do time entra com a conta Google e cadastra o time.</li><li>A organização confere e aprova o cadastro.</li><li>Com o time aprovado, o responsável indica os atletas: no máximo 1 por posição.</li></ol><p class="hint">Atleta não se inscreve sozinho: peça ao responsável do seu time.</p></div>`; return; }
   if (S.time === undefined || (S.time && S.time.status === 'pendente')) { try { S.time = await API.meuTime(S.user.uid); } catch (e) { S.time = S.time || null; } }
   const T = S.time;
-  if (!T) { st.innerHTML = `<div class="card" style="margin-top:12px"><b>Passo 1 de 2: cadastre o seu time</b><p class="hint">Cada time tem um único responsável, e cada conta Google cadastra um time só. Depois da aprovação, você indica os atletas.</p></div>`; ft.hidden = false; return; }
-  const TL = { pendente: 'Cadastro recebido, em análise pela organização. Assim que for aprovado, você poderá indicar os atletas aqui.', aprovado: 'Time aprovado. Indique abaixo os atletas, no máximo 1 por posição.', recusado: 'Cadastro não aprovado.' };
+  if (!T) { st.innerHTML = `<div class="card" style="margin-top:12px"><b>Passo 1 de 2: cadastre o seu time</b><p class="hint">Cada time tem um único responsável, e cada conta Google cadastra um time só.</p><p class="hint"><b>Importante:</b> primeiro a organização precisa aprovar o cadastro do time, o que leva até 24 horas. Só depois da aprovação você consegue indicar os atletas aqui.</p></div>`; ft.hidden = false; return; }
+  const TL = { pendente: 'Cadastro recebido e em análise. A organização libera o time em até 24 horas. Assim que for aprovado, volte aqui pra indicar os atletas.', aprovado: 'Time aprovado. Indique abaixo os atletas, no máximo 1 por posição.', recusado: 'Cadastro não aprovado.' };
   if (S.insc === null && T.status === 'aprovado') { try { S.insc = await API.minhasInscricoes(S.user.uid); } catch (e) { S.insc = []; } }
-  const L = { pendente: 'em análise', aprovado: 'aprovada', recusado: 'não aprovada' };
+  const L = { pendente: 'em análise (até 24h)', aprovado: 'aprovada', recusado: 'não aprovada' };
   const usadas = (S.insc || []).filter(i => i.status !== 'recusado');
   st.innerHTML = `<div class="card" style="margin-top:12px"><b>${esc(T.nome)}</b> · ${esc(T.ig)}<p>${TL[T.status] || ''}${T.motivo ? ' Motivo: ' + esc(T.motivo) : ''}</p>${T.status === 'aprovado' ? `<div class="posok">${POS.map(p => { const i = usadas.find(x => x.pos === p.id); return `<div class="${i ? 'on' : ''}"><small>${p.l}</small><b>${i ? esc(i.nome) + ' · ' + L[i.status] : 'vaga livre'}</b></div>`; }).join('')}</div>` : ''}<p class="hint">Responsável: ${esc(T.respNome)} (${esc(T.respFunc)}). Dúvidas: botão Fale conosco.</p></div>`;
   if (T.status !== 'recusado') logoBox(st, T);
@@ -348,6 +348,7 @@ function logoBox(st, T) {
     } catch (err) { console.error(err); m.textContent = 'Não deu pra salvar a logo agora. Mande a logo pelo botão Fale conosco que a gente coloca.'; }
   };
 }
+function aviso(tit, txt) { const d = $('dlg'); d.innerHTML = `<div class="mb"><h3 style="margin:0 0 8px">${tit}</h3><p>${txt}</p><button class="btn pri" id="dClose">Entendi</button></div>`; d.showModal(); $('dClose').onclick = () => d.close(); }
 const soDig = v => String(v || '').replace(/\D/g, '');
 function idAleatorio() { const b = crypto.getRandomValues(new Uint8Array(32)); return [...b].map(x => x.toString(16).padStart(2, '0')).join(''); }
 const semAcento = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -373,7 +374,7 @@ function bindForm() {
       d.aut = f.aut.files[0] ? await compress(f.aut.files[0], 1300, .75) : '';
       toast(msg, 'Enviando...');
       await API.inscrever(chave, d);
-      S.insc = [...(S.insc || []), { ...d, status: 'pendente' }]; f.reset(); $('autWrap').hidden = true; $('aut').required = false; drawI(); toast(msg, '');
+      S.insc = [...(S.insc || []), { ...d, status: 'pendente' }]; f.reset(); $('autWrap').hidden = true; $('aut').required = false; drawI(); toast(msg, ''); aviso('Indicação enviada!', `A indicação de <b>${esc(d.nome)}</b> passa agora pela aprovação da organização. Aguarde a liberação em até 24 horas. Você acompanha o status aqui na aba Inscrição.`);
       $('inscStatus').scrollIntoView({ behavior: 'smooth' });
     } catch (err) { toast(msg, String(err.message || err).includes('permission') ? (S.cfg.inscricoes ? 'Não foi possível enviar. Tente de novo ou chame no Fale conosco.' : 'As inscrições estão fechadas.') : 'Falhou o envio. Confira a conexão e tente de novo.'); }
     btn.disabled = false;
@@ -395,7 +396,7 @@ function bindTime() {
       if (await API.nomeUsado(d.key)) { toast(msg, `Já existe um time cadastrado com o nome "${d.nome}". Cada time tem um só responsável. Se o seu time foi cadastrado por outra pessoa, chame no Fale conosco.`); btn.disabled = false; return; }
       try { await API.cadastrarTime(S.user.uid, d); }
       catch (e1) { if (!String(e1.message || e1).includes('permission')) throw e1; const { logo, ...sem } = d; await API.cadastrarTime(S.user.uid, sem); } // regras antigas sem o campo logo
-      S.time = { ...d, uid: S.user.uid, status: 'pendente' }; f.reset(); toast(msg, ''); drawI(); $('inscStatus').scrollIntoView({ behavior: 'smooth' });
+      S.time = { ...d, uid: S.user.uid, status: 'pendente' }; f.reset(); toast(msg, ''); drawI(); aviso('Cadastro do time enviado!', 'Agora a organização confere e libera o cadastro do time em até 24 horas. Só depois dessa aprovação dá pra indicar os atletas. Volte aqui na aba Inscrição pra acompanhar.'); $('inscStatus').scrollIntoView({ behavior: 'smooth' });
     } catch (err) { toast(msg, String(err.message || err).includes('permission') ? (S.cfg.inscricoes ? 'Não deu pra cadastrar: esta conta já tem um time ou o nome já foi usado. Chame no Fale conosco.' : 'As inscrições estão fechadas.') : 'Falhou o envio. Confira a conexão e tente de novo.'); }
     btn.disabled = false;
   };
