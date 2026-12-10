@@ -1,16 +1,25 @@
 // Prêmio Winner's Melhores do Ano · site
 // Modo real: Firebase (Auth Google + Firestore). Sem config.js preenchido: modo demonstração.
 const IG = 'https://www.instagram.com/winnersvolei/';
+// 3 categorias: Masculino (5 posições), Feminino (5) e Técnico (único, aberto a técnicos de times masculinos e femininos).
+// Os ids do masculino e do técnico são os antigos (dados já gravados); o feminino usa o prefixo f-.
+const CATS = [{ id: 'm', n: 'Masculino' }, { id: 'f', n: 'Feminino' }, { id: 't', n: 'Técnico' }];
 const POS = [
-  { id: 'ponteiro', n: 'Ponteiro', d: 'Ataque pela entrada e passe firme.' },
-  { id: 'oposto', n: 'Oposto', d: 'A bola decisiva vai pra ele.' },
-  { id: 'central', n: 'Central', d: 'Bloqueio e bola de tempo.' },
-  { id: 'levantador', n: 'Levantador', d: 'Quem levanta e pensa o jogo.' },
-  { id: 'libero', n: 'Líbero', d: 'Defesa e passe de outro planeta.' },
-  { id: 'tecnico', n: 'Técnico', d: 'Técnico de um time em 2026.' }];
+  { id: 'ponteiro', cat: 'm', n: 'Ponteiro', l: 'Ponteiro masculino' },
+  { id: 'oposto', cat: 'm', n: 'Oposto', l: 'Oposto masculino' },
+  { id: 'central', cat: 'm', n: 'Central', l: 'Central masculino' },
+  { id: 'levantador', cat: 'm', n: 'Levantador', l: 'Levantador masculino' },
+  { id: 'libero', cat: 'm', n: 'Líbero', l: 'Líbero masculino' },
+  { id: 'f-ponteira', cat: 'f', n: 'Ponteira', l: 'Ponteira feminina' },
+  { id: 'f-oposta', cat: 'f', n: 'Oposta', l: 'Oposta feminina' },
+  { id: 'f-central', cat: 'f', n: 'Central', l: 'Central feminina' },
+  { id: 'f-levantadora', cat: 'f', n: 'Levantadora', l: 'Levantadora feminina' },
+  { id: 'f-libero', cat: 'f', n: 'Líbero', l: 'Líbero feminina' },
+  { id: 'tecnico', cat: 't', n: 'Técnico', l: 'Técnico' }];
 const FASES = { fase1: '1ª fase', quartas: 'Quartas', final: 'Final', peneira: 'Peneira' };
 const ORD = ['fase1', 'peneira', 'quartas', 'final'];
-const posN = id => (POS.find(p => p.id === id) || {}).n || id;
+const posN = id => (POS.find(p => p.id === id) || {}).l || id;
+const posCat = id => (POS.find(p => p.id === id) || {}).cat;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const img = u => (typeof u === 'string' && u.startsWith('data:image/')) ? u : '';
@@ -69,6 +78,7 @@ async function firebaseAPI(cfg) {
 function demoAPI() {
   const NOMES = ['Rafael', 'Lucas', 'Diego', 'Thiago', 'Bruno', 'Mateus', 'Caio', 'Gustavo', 'Vitor', 'Felipe', 'Igor', 'Renan', 'André', 'Pedro', 'Murilo', 'Henrique'];
   const SOBR = ['Souza', 'Lima', 'Costa', 'Alves', 'Rocha', 'Nunes', 'Prado', 'Moreira', 'Teixeira', 'Barros', 'Melo', 'Cardoso'];
+  const NOMES_F = ['Ana', 'Bruna', 'Carla', 'Daniela', 'Fernanda', 'Gabriela', 'Juliana', 'Larissa', 'Mariana', 'Natália', 'Paula', 'Renata', 'Sabrina', 'Tatiane', 'Vanessa', 'Yasmin'];
   const TIMES = ['Time Exemplo SP', 'Time Exemplo Curitiba', 'Time Exemplo ABC', 'Time Exemplo Osasco', 'Time Exemplo Guarulhos', 'Time Exemplo Campinas'];
   let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
   const atl = [], grp = [], votos = [], insc = {};
@@ -76,7 +86,7 @@ function demoAPI() {
     for (let gi = 0; gi < 2; gi++) {
       const ids = [];
       for (let i = 0; i < 4; i++) {
-        const k = gi * 4 + i, nome = NOMES[(pi * 5 + k) % 16] + ' ' + SOBR[(pi * 3 + k * 7) % 12], id = p.id + k;
+        const k = gi * 4 + i, nome = (p.cat === 'f' ? NOMES_F : NOMES)[(pi * 5 + k) % 16] + ' ' + SOBR[(pi * 3 + k * 7) % 12], id = p.id + k;
         atl.push({ id, nome, pos: p.id, time: TIMES[(k + pi) % 6], timeCid: TIMES[(k + pi) % 6].replace('Time Exemplo ', '').replace('SP', 'São Paulo').replace('ABC', 'Santo André'), ig: '@exemplo', desde: 2008 + Math.floor(rnd() * 14), conq: p.id === 'tecnico' ? 'Técnico do Time Exemplo em 2026' : ['MVP da Copa Exemplo 2026', 'Seleção do Torneio Exemplo 2026', 'Destaque da final da Liga Exemplo 2026'][k % 3], hist: 'Começou no vôlei da escola, passou por três times amadores e hoje é peça-chave do time. Texto de exemplo.', orgulho: 'Título invicto no 1º semestre (exemplo)' });
         ids.push(id);
       }
@@ -179,9 +189,16 @@ addEventListener('hashchange', () => {
   if (t) t.scrollIntoView({ behavior: 'smooth' }); else scrollTo({ top: 0 });
 });
 
+// abas em 2 níveis: categoria (Masculino / Feminino / Técnico) e, dentro dela, a posição
 function tabs(el, cur, fn) {
-  el.innerHTML = POS.map(p => `<button type="button" class="${p.id === cur ? 'on' : ''}" data-p="${p.id}">${p.n}</button>`).join('');
+  let c = el.previousElementSibling;
+  if (!c || !c.classList.contains('cats')) { c = document.createElement('div'); c.className = 'cats'; c.setAttribute('role', 'tablist'); el.before(c); }
+  const cat = posCat(cur) || 'm', doCat = POS.filter(p => p.cat === cat);
+  c.innerHTML = CATS.map(k => `<button type="button" role="tab" aria-selected="${k.id === cat}" class="${k.id === cat ? 'on' : ''}" data-c="${k.id}">${k.n}</button>`).join('');
+  el.hidden = cat === 't';
+  el.innerHTML = doCat.map(p => `<button type="button" class="${p.id === cur ? 'on' : ''}" data-p="${p.id}">${p.n}</button>`).join('');
   el.querySelectorAll('button').forEach(b => b.onclick = () => fn(b.dataset.p));
+  c.querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.c === cat) return; const i = Math.max(0, doCat.findIndex(p => p.id === cur)), alvo = POS.filter(p => p.cat === b.dataset.c); fn((alvo[i] || alvo[0]).id); });
 }
 const loginHTML = (msg) => S.user
   ? `<div><b>Você entrou</b><div class="hint">${esc(S.user.email)} · ${msg}</div></div><button class="btn sec" data-out>Sair</button>`
@@ -269,7 +286,7 @@ function drawTimes() {
   const logoEl = (t, rep) => { const ig = t.ig.replace(/^@/, ''); const tag = ig ? 'a' : 'div'; return `<${tag} class="tlogo${rep ? ' rep' : ''}"${ig ? ` href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener"` : ''}${rep ? ' tabindex="-1"' : ''}>${t.logo ? `<img class="tav" src="${t.logo}" alt="${rep ? '' : 'Logo ' + esc(t.nome)}" loading="lazy">` : `<span class="tav">${esc(ini(t.nome))}</span>`}<b>${esc(t.nome)}</b></${tag}>`; };
   const half = []; if (L.length) while (half.length < Math.max(Math.ceil(Math.max(innerWidth, screen.width || 0, 1280) / 110) + 2, L.length)) half.push(...L);
   $('timesMq').innerHTML = L.length ? `<div class="mtrack" style="animation-duration:${Math.max(20, half.length * 3)}s">${half.map((t, i) => logoEl(t, i >= L.length)).join('')}<div aria-hidden="true" style="display:contents">${half.map(t => logoEl(t, true)).join('')}</div></div>` : '';
-  $('timesGrid').innerHTML = L.map(t => { const ig = t.ig.replace(/^@/, ''); const tag = ig ? 'a' : 'div'; return `<${tag} class="tcard"${ig ? ` href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener"` : ''}>${t.logo ? `<img class="tav" src="${t.logo}" alt="Logo ${esc(t.nome)}" loading="lazy">` : `<span class="tav">${esc(ini(t.nome))}</span>`}<span class="tinfo"><b>${esc(t.nome)}</b>${ig ? `<small>@${esc(ig)}</small>` : ''}<small class="tpos">${t.pos.length ? `${t.pos.length} atleta${t.pos.length > 1 ? 's' : ''} · ${POS.filter(p => t.pos.includes(p.id)).map(p => p.n).join(', ')}` : 'Time confirmado · atletas em breve'}</small></span></${tag}>`; }).join('');
+  $('timesGrid').innerHTML = L.map(t => { const ig = t.ig.replace(/^@/, ''); const tag = ig ? 'a' : 'div'; return `<${tag} class="tcard"${ig ? ` href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener"` : ''}>${t.logo ? `<img class="tav" src="${t.logo}" alt="Logo ${esc(t.nome)}" loading="lazy">` : `<span class="tav">${esc(ini(t.nome))}</span>`}<span class="tinfo"><b>${esc(t.nome)}</b>${ig ? `<small>@${esc(ig)}</small>` : ''}<small class="tpos">${t.pos.length ? `${t.pos.length} atleta${t.pos.length > 1 ? 's' : ''} · ${POS.filter(p => t.pos.includes(p.id)).map(p => p.l).join(', ')}` : 'Time confirmado · atletas em breve'}</small></span></${tag}>`; }).join('');
 }
 function drawStatus() {
   $('statusTxt').innerHTML = '<b></b>' + (S.cfg.inscricoes ? 'Inscrições abertas · gratuitas' : S.grupos.some(g => g.aberto && g.fase === 'final') ? 'Final aberta · vote aqui e no Instagram' : 'Inscrições em breve · voto 100% popular');
@@ -306,7 +323,7 @@ async function drawI() {
   if (S.insc === null && T.status === 'aprovado') { try { S.insc = await API.minhasInscricoes(S.user.uid); } catch (e) { S.insc = []; } }
   const L = { pendente: 'em análise', aprovado: 'aprovada', recusado: 'não aprovada' };
   const usadas = (S.insc || []).filter(i => i.status !== 'recusado');
-  st.innerHTML = `<div class="card" style="margin-top:12px"><b>${esc(T.nome)}</b> · ${esc(T.ig)}<p>${TL[T.status] || ''}${T.motivo ? ' Motivo: ' + esc(T.motivo) : ''}</p>${T.status === 'aprovado' ? `<div class="posok">${POS.map(p => { const i = usadas.find(x => x.pos === p.id); return `<div class="${i ? 'on' : ''}"><small>${p.n}</small><b>${i ? esc(i.nome) + ' · ' + L[i.status] : 'vaga livre'}</b></div>`; }).join('')}</div>` : ''}<p class="hint">Responsável: ${esc(T.respNome)} (${esc(T.respFunc)}). Dúvidas: botão Fale conosco.</p></div>`;
+  st.innerHTML = `<div class="card" style="margin-top:12px"><b>${esc(T.nome)}</b> · ${esc(T.ig)}<p>${TL[T.status] || ''}${T.motivo ? ' Motivo: ' + esc(T.motivo) : ''}</p>${T.status === 'aprovado' ? `<div class="posok">${POS.map(p => { const i = usadas.find(x => x.pos === p.id); return `<div class="${i ? 'on' : ''}"><small>${p.l}</small><b>${i ? esc(i.nome) + ' · ' + L[i.status] : 'vaga livre'}</b></div>`; }).join('')}</div>` : ''}<p class="hint">Responsável: ${esc(T.respNome)} (${esc(T.respFunc)}). Dúvidas: botão Fale conosco.</p></div>`;
   if (T.status !== 'aprovado') return;
   [...$('selPos').options].forEach(o => { if (o.value) { o.disabled = usadas.some(i => i.pos === o.value); o.textContent = posN(o.value) + (o.disabled ? ' (já indicado)' : ''); } });
   f.hidden = usadas.length >= POS.length;
@@ -319,7 +336,7 @@ const timeKey = v => semAcento(v).replace(/[^a-z0-9]+/g, ' ').trim().replace(/ /
 const timeSolto = v => semAcento(v).replace(/\b(volei|voleibol|volley|vb|time|equipe|clube|club|ec|fc|team)\b/g, '').replace(/[^a-z0-9]/g, '');
 function bindForm() {
   const f = $('fInsc');
-  $('selPos').innerHTML = '<option value="">Escolha</option>' + POS.map(p => `<option value="${p.id}">${p.n}</option>`).join('');
+  $('selPos').innerHTML = '<option value="">Escolha</option>' + CATS.map(k => `<optgroup label="${k.n}">${POS.filter(p => p.cat === k.id).map(p => `<option value="${p.id}">${p.l}</option>`).join('')}</optgroup>`).join('');
   $('nasc').onchange = () => { const m = $('nasc').checked; $('autWrap').hidden = !m; $('aut').required = m; };
   f.onsubmit = async e => {
     e.preventDefault(); const msg = $('fMsg'), btn = $('fBtn');
@@ -550,7 +567,7 @@ function hero3d() {
 (async () => {
   const ICON = '<svg class="ic" viewBox="0 0 64 64"><defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b8"/><stop offset=".5" stop-color="#e6c35c"/><stop offset="1" stop-color="#b8902f"/></linearGradient></defs><path fill="url(#gg)" stroke="#8a6a14" stroke-width="1.5" stroke-linejoin="round" d="M32 4l8 17 18 2-13 12 4 18-17-9-17 9 4-18L6 23l18-2z"/><rect x="18" y="54" width="28" height="7" rx="2" fill="#81974F"/></svg>';
   $('heroCtas').innerHTML = `<a class="btn pri" href="#votar">Votar</a><a class="btn sec" href="#inscricao">Inscrever atleta</a>`;
-  $('posGrid').innerHTML = POS.map(p => `<div class="tro">${ICON}<div class="nm"><small>Melhor</small><b>${p.n}</b><span class="cnt" data-pc="${p.id}"></span></div></div>`).join('');
+  $('posGrid').innerHTML = CATS.map(k => `<h3 class="gcat">${k.id === 't' ? 'Técnico · times masculinos e femininos' : k.n}</h3><div class="grid">${POS.filter(p => p.cat === k.id).map(p => `<div class="tro">${ICON}<div class="nm"><small>Melhor</small><b>${p.n}</b><span class="cnt" data-pc="${p.id}"></span></div></div>`).join('')}</div>`).join('');
   const TL = [['Em breve', 'Inscrições abertas no site · até 20 por posição'], ['Posição com 20 atletas', 'Começa a divulgação da data de votação daquela posição'], ['Antes da votação', 'Lista dos participantes e sorteio dos grupos'], ['1ª fase · 48h', 'Grupos de 4 na enquete dos stories · passam 2'], ['Quartas · 48h', 'Duelos 1 contra 1 na enquete · os 4 melhores vencedores avançam'], ['Final · 48h', '4 finalistas · voto no site + enquete'], ['Revelação', 'Um troféu por dia, às 18h, no @winnersvolei']];
   window.TLdraw = () => { TL[0][0] = S.cfg.inscricoes ? 'Agora' : 'Em breve'; $('timeline').innerHTML = TL.map(([d, t]) => `<li><b>${d}</b><span>${t}</span></li>`).join(''); };
   $('timeline').innerHTML = TL.map(([d, t]) => `<li><b>${d}</b><span>${t}</span></li>`).join('');
