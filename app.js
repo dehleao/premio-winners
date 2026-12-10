@@ -329,7 +329,7 @@ function bindForm() {
     if (!cpfOk(f.cpf.value)) { toast(msg, 'Confira o CPF do atleta: o número não é válido.'); f.cpf.focus(); return; }
     btn.disabled = true; toast(msg, 'Preparando as imagens...');
     try {
-      const d = {}; ['nome', 'ig', 'pos', 'nasc', 'cat', 'zap', 'conq', 'camp', 'provaLink', 'cred'].forEach(k => d[k] = f[k].value.trim());
+      const d = {}; ['nome', 'ig', 'pos', 'nasc', 'cat', 'zap', 'conq', 'camp', 'cred'].forEach(k => d[k] = f[k].value.trim());
       d.email = S.user.email; d.uid = S.user.uid; d.decl = 'Declaração de veracidade aceita em ' + new Date().toLocaleString('pt-BR');
       const T = S.time; d.time = T.nome; d.timeKey = T.key; d.respNome = T.respNome; d.respFunc = T.respFunc; d.vaga = d.pos + '__' + S.user.uid;
       if (await API.vagaUsada(d.vaga)) { toast(msg, `O ${T.nome} já indicou um atleta em ${posN(d.pos)}. Cada time indica só 1 atleta por posição.`); btn.disabled = false; return; }
