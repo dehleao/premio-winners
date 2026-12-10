@@ -19,7 +19,14 @@ service cloud.firestore {
         && request.resource.data.nome == meuTime().nome && request.resource.data.ig == meuTime().ig
         && request.resource.data.logo is string && request.resource.data.logo.size() < 400000;
     }
-    match /atletas/{id}  { allow read: if true; allow write: if admin(); }
+    match /atletas/{id}  { allow read: if true; allow write: if admin();
+      // o responsável que indicou troca a foto do atleta aprovado UMA vez (fotoTrocada passa a true e não volta)
+      allow update: if logado()
+        && get(/databases/$(database)/documents/inscricoes/$(id)).data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['foto', 'fotoTrocada'])
+        && resource.data.get('fotoTrocada', false) == false && request.resource.data.fotoTrocada == true
+        && request.resource.data.foto is string && request.resource.data.foto.size() < 400000;
+    }
     match /grupos/{id}   { allow read: if true; allow write: if admin(); }
 
     // 1 voto por conta Google em cada grupo: o id do voto é grupo_uid e não pode ser alterado nem apagado
@@ -82,6 +89,11 @@ service cloud.firestore {
         && !exists(/databases/$(database)/documents/vagas/$(request.resource.data.vaga))
         && getAfter(/databases/$(database)/documents/vagas/$(request.resource.data.vaga)).data.uid == request.auth.uid;
       allow update, delete: if admin();
+      // troca de foto pelo responsável: uma vez só por indicação, e não em indicação recusada
+      allow update: if logado() && resource.data.uid == request.auth.uid && resource.data.status != 'recusado'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['foto', 'fotoTrocada'])
+        && resource.data.get('fotoTrocada', false) == false && request.resource.data.fotoTrocada == true
+        && request.resource.data.foto is string && request.resource.data.foto.size() < 400000;
     }
     match /vagas/{vid} {
       allow get: if true;

@@ -55,6 +55,8 @@ async function firebaseAPI(cfg) {
     times: async () => (await getDocs(query(collection(db, 'times'), orderBy('t')))).docs.map(d => ({ id: d.id, ...d.data() })),
     setTime: (id, d) => updateDoc(doc(db, 'times', id), d),
     setLogo: (uid, logo) => updateDoc(doc(db, 'times', uid), { logo }),
+    // troca única da foto: a indicação e, se já aprovada, o card público do atleta, juntos
+    trocarFoto: (id, foto, fotoSite) => { const b = writeBatch(db); b.update(doc(db, 'inscricoes', id), { foto, fotoTrocada: true }); if (fotoSite) b.update(doc(db, 'atletas', id), { foto: fotoSite, fotoTrocada: true }); return b.commit(); },
     // vitrine pública dos times aprovados (só nome, @ e logo; dados do responsável ficam em times/)
     timesPub: async () => (await getDocs(query(collection(db, 'config'), where('tipo', '==', 'time')))).docs.map(d => d.data()),
     pubTime: (uid, d) => setDoc(doc(db, 'config', 'time_' + uid), { tipo: 'time', ...d }),
@@ -115,6 +117,7 @@ function demoAPI() {
     times: () => delay(Object.entries(tms).map(([id, v]) => ({ id, ...v }))),
     setTime: async (id, d) => { Object.assign(tms[id], d); },
     setLogo: async (uid, logo) => { tms[uid].logo = logo; },
+    trocarFoto: async (id, foto, fotoSite) => { if (insc[id].fotoTrocada) throw new Error('permission-denied'); Object.assign(insc[id], { foto, fotoTrocada: true }); const x = atl.find(a => a.id === id); if (x && fotoSite) Object.assign(x, { foto: fotoSite, fotoTrocada: true }); },
     timesPub: () => delay(Object.values(pub)), pubTime: async (uid, d) => { pub[uid] = d; }, despubTime: async uid => { delete pub[uid]; },
     liberarNome: async () => { },
     vagaUsada: async vid => delay(Object.values(insc).some(v => v.vaga === vid && v.status !== 'recusado')),
@@ -325,8 +328,24 @@ async function drawI() {
   if (S.insc === null && T.status === 'aprovado') { try { S.insc = await API.minhasInscricoes(S.user.uid); } catch (e) { S.insc = []; } }
   const L = { pendente: 'em análise (até 24h)', aprovado: 'aprovada', recusado: 'não aprovada' };
   const usadas = (S.insc || []).filter(i => i.status !== 'recusado');
-  st.innerHTML = `<div class="card" style="margin-top:12px"><b>${esc(T.nome)}</b> · ${esc(T.ig)}<p>${TL[T.status] || ''}${T.motivo ? ' Motivo: ' + esc(T.motivo) : ''}</p>${T.status === 'aprovado' ? `<div class="posok">${POS.map(p => { const i = usadas.find(x => x.pos === p.id); return `<div class="${i ? 'on' : ''}"><small>${p.l}</small><b>${i ? esc(i.nome) + ' · ' + L[i.status] : 'vaga livre'}</b></div>`; }).join('')}</div>` : ''}<p class="hint">Responsável: ${esc(T.respNome)} (${esc(T.respFunc)}). Dúvidas: botão Fale conosco.</p></div>`;
+  st.innerHTML = `<div class="card" style="margin-top:12px"><b>${esc(T.nome)}</b> · ${esc(T.ig)}<p>${TL[T.status] || ''}${T.motivo ? ' Motivo: ' + esc(T.motivo) : ''}</p>${T.status === 'aprovado' ? `<div class="posok">${POS.map(p => { const i = usadas.find(x => x.pos === p.id); return `<div class="${i ? 'on' : ''}"><small>${p.l}</small><b>${i ? esc(i.nome) + ' · ' + L[i.status] : 'vaga livre'}</b>${i ? (i.fotoTrocada ? '<span class="hint" style="display:block;margin-top:4px">Foto já trocada</span>' : `<label class="tfoto">Trocar foto (1 vez)<input type="file" accept="image/*" hidden data-tf="${esc(i.id)}"></label>`) : ''}</div>`; }).join('')}</div>` : ''}<p class="hint">Responsável: ${esc(T.respNome)} (${esc(T.respFunc)}). Dúvidas: botão Fale conosco.</p></div>`;
   if (T.status !== 'recusado') logoBox(st, T);
+  st.querySelectorAll('[data-tf]').forEach(inp => inp.onchange = () => {
+    const i = usadas.find(x => x.id === inp.dataset.tf), file = inp.files[0]; if (!i || !file) return;
+    const d = $('dlg'), url = URL.createObjectURL(file);
+    d.innerHTML = `<div class="mb"><h3 style="margin:0 0 8px">Trocar a foto de ${esc(i.nome)}?</h3><img src="${url}" alt="" style="width:100%;max-height:340px;object-fit:contain;border-radius:10px;background:#f3f3f3"><p><b>Atenção:</b> a foto só pode ser trocada <b>uma vez</b>. Depois de confirmar, não dá pra trocar de novo.</p><p class="hint" id="tfMsg"></p><button class="btn pri" id="tfOk">Confirmar troca</button> <button class="btn sec" id="dClose">Cancelar</button></div>`;
+    d.showModal(); d.onclose = () => { URL.revokeObjectURL(url); inp.value = ''; };
+    $('dClose').onclick = () => d.close();
+    $('tfOk').onclick = async () => {
+      $('tfOk').disabled = true; $('tfMsg').textContent = 'Enviando...';
+      try {
+        const foto = await compress(file, 900, .82), site = i.status === 'aprovado' ? await compress(foto, 380, .78) : '';
+        await API.trocarFoto(i.id, foto, site); i.foto = foto; i.fotoTrocada = true;
+        if (site) { try { S.atletas = await API.atletas(); drawA(); } catch (e) { } }
+        d.close(); drawI(); aviso('Foto trocada ✅', i.status === 'aprovado' ? 'A foto nova já aparece no site.' : 'A foto nova vai junto com a indicação pra aprovação.');
+      } catch (e) { console.error(e); $('tfMsg').textContent = 'Não deu pra trocar a foto. Se ela já foi trocada uma vez, não dá pra trocar de novo. Dúvidas: botão Fale conosco.'; $('tfOk').disabled = false; }
+    };
+  });
   if (T.status !== 'aprovado') return;
   [...$('selPos').options].forEach(o => { if (o.value) { o.disabled = usadas.some(i => i.pos === o.value); o.textContent = posN(o.value) + (o.disabled ? ' (já indicado)' : ''); } });
   f.hidden = usadas.length >= POS.length;
@@ -374,7 +393,7 @@ function bindForm() {
       d.aut = f.aut.files[0] ? await compress(f.aut.files[0], 1300, .75) : '';
       toast(msg, 'Enviando...');
       await API.inscrever(chave, d);
-      S.insc = [...(S.insc || []), { ...d, status: 'pendente' }]; f.reset(); $('autWrap').hidden = true; $('aut').required = false; drawI(); toast(msg, ''); aviso('Indicação enviada!', `A indicação de <b>${esc(d.nome)}</b> passa agora pela aprovação da organização. Aguarde a liberação em até 24 horas. Você acompanha o status aqui na aba Inscrição.`);
+      S.insc = [...(S.insc || []), { ...d, id: chave, status: 'pendente' }]; f.reset(); $('autWrap').hidden = true; $('aut').required = false; drawI(); toast(msg, ''); aviso('Indicação enviada!', `A indicação de <b>${esc(d.nome)}</b> passa agora pela aprovação da organização. Aguarde a liberação em até 24 horas. Você acompanha o status aqui na aba Inscrição.`);
       $('inscStatus').scrollIntoView({ behavior: 'smooth' });
     } catch (err) { toast(msg, String(err.message || err).includes('permission') ? (S.cfg.inscricoes ? 'Não foi possível enviar. Tente de novo ou chame no Fale conosco.' : 'As inscrições estão fechadas.') : 'Falhou o envio. Confira a conexão e tente de novo.'); }
     btn.disabled = false;
