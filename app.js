@@ -302,18 +302,7 @@ async function drawI() {
   f.hidden = usadas.length >= POS.length;
 }
 const soDig = v => String(v || '').replace(/\D/g, '');
-function cpfOk(v) {
-  const c = soDig(v); if (c.length !== 11 || /^(\d)\1{10}$/.test(c)) return false;
-  for (const t of [9, 10]) { let s = 0; for (let i = 0; i < t; i++) s += +c[i] * (t + 1 - i); if (((s * 10) % 11) % 10 !== +c[t]) return false; }
-  return true;
-}
-// o CPF vira um código embaralhado (PBKDF2), que é o id da inscrição: o CPF nunca é salvo.
-// Só o CPF entra na chave, pra uma data digitada diferente não permitir inscrever o mesmo atleta de novo.
-async function chaveAtleta(cpf) {
-  const enc = new TextEncoder(), k = await crypto.subtle.importKey('raw', enc.encode(soDig(cpf)), 'PBKDF2', false, ['deriveBits']);
-  const b = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('premio-winners-melhores-do-ano'), iterations: 210000 }, k, 256);
-  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
-}
+function idAleatorio() { const b = crypto.getRandomValues(new Uint8Array(32)); return [...b].map(x => x.toString(16).padStart(2, '0')).join(''); }
 const semAcento = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const timeKey = v => semAcento(v).replace(/[^a-z0-9]+/g, ' ').trim().replace(/ /g, '-').slice(0, 80);
 // comparação mais solta só pra alertar o admin (ignora palavras como volei, time, equipe)
@@ -321,12 +310,10 @@ const timeSolto = v => semAcento(v).replace(/\b(volei|voleibol|volley|vb|time|eq
 function bindForm() {
   const f = $('fInsc');
   $('selPos').innerHTML = '<option value="">Escolha</option>' + POS.map(p => `<option value="${p.id}">${p.n}</option>`).join('');
-  f.cpf.oninput = () => { const c = soDig(f.cpf.value).slice(0, 11); f.cpf.value = c.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2'); };
   $('nasc').onchange = () => { const m = $('nasc').checked; $('autWrap').hidden = !m; $('aut').required = m; };
   f.onsubmit = async e => {
     e.preventDefault(); const msg = $('fMsg'), btn = $('fBtn');
     if (!S.user) { toast(msg, 'Entre com sua conta Google (botão acima) pra enviar.'); $('inscLogin').scrollIntoView({ behavior: 'smooth' }); return; }
-    if (!cpfOk(f.cpf.value)) { toast(msg, 'Confira o CPF do atleta: o número não é válido.'); f.cpf.focus(); return; }
     btn.disabled = true; toast(msg, 'Preparando as imagens...');
     try {
       const d = {}; ['nome', 'ig', 'pos', 'conq', 'camp'].forEach(k => d[k] = f[k].value.trim());
@@ -334,14 +321,14 @@ function bindForm() {
       d.email = S.user.email; d.uid = S.user.uid; d.decl = 'Declaração de veracidade aceita em ' + new Date().toLocaleString('pt-BR');
       const T = S.time; d.time = T.nome; d.timeKey = T.key; d.respNome = T.respNome; d.respFunc = T.respFunc; d.vaga = d.pos + '__' + S.user.uid;
       if (await API.vagaUsada(d.vaga)) { toast(msg, `O ${T.nome} já indicou um atleta em ${posN(d.pos)}. Cada time indica só 1 atleta por posição.`); btn.disabled = false; return; }
-      const chave = await chaveAtleta(f.cpf.value);
+      const chave = idAleatorio();
       d.foto = await compress(f.foto.files[0], 900, .82);
       d.aut = f.aut.files[0] ? await compress(f.aut.files[0], 1300, .75) : '';
       toast(msg, 'Enviando...');
       await API.inscrever(chave, d);
       S.insc = [...(S.insc || []), { ...d, status: 'pendente' }]; f.reset(); $('autWrap').hidden = true; $('aut').required = false; drawI(); toast(msg, '');
       $('inscStatus').scrollIntoView({ behavior: 'smooth' });
-    } catch (err) { toast(msg, String(err.message || err).includes('permission') ? (S.cfg.inscricoes ? 'Este atleta já foi inscrito (por este ou por outro time): cada atleta só pode ter uma inscrição. Se acha que é engano, chame no Fale conosco.' : 'As inscrições estão fechadas.') : 'Falhou o envio. Confira a conexão e tente de novo.'); }
+    } catch (err) { toast(msg, String(err.message || err).includes('permission') ? (S.cfg.inscricoes ? 'Não foi possível enviar. Tente de novo ou chame no Fale conosco.' : 'As inscrições estão fechadas.') : 'Falhou o envio. Confira a conexão e tente de novo.'); }
     btn.disabled = false;
   };
 }
@@ -401,7 +388,7 @@ async function admInsc(el) {
   el.innerHTML = `<p><b>${ap}${A.pos === 'tecnico' ? '' : '/20'} aprovados</b> em ${posN(A.pos)} · ${L.length} inscrições, na ordem de envio. <button class="btn sec" id="recarr" style="min-height:36px;padding:0 14px">Recarregar</button></p>` + (L.length ? L.map((i, n) => `<div class="card" style="margin-top:10px"><div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
     ${img(i.foto) ? `<img src="${img(i.foto)}" alt="" style="width:90px;height:110px;object-fit:cover;border-radius:10px">` : ''}
     <div style="flex:1 1 260px"><b>${n + 1}. ${esc(i.nome)}</b> · ${esc(i.ig)} · ${esc(i.time)}<br><small>${esc(i.conq)} · ${esc(i.camp)}${i.menor || (i.nasc && idade(i.nasc) < 18) ? ' · <b>MENOR</b>' : ''}</small><br><small>Indicado por ${esc(i.respNome)} (${esc(i.respFunc)}) · ${esc(i.email)}</small>${i.provaLink && /^https:\/\//.test(i.provaLink) ? `<br><small><a href="${esc(i.provaLink)}" target="_blank" rel="noopener">link da prova</a></small>` : ''}
-    <br><span class="badge">${esc(i.status)}${i.motivo ? ': ' + esc(i.motivo) : ''}</span></div>
+    ${(() => { const ig = x => String(x.ig || '').toLowerCase().replace(/^@/, '').trim(), all = A.lista, me = all.indexOf(i), d = all.slice(0, me).find(j => j.status !== 'recusado' && ((ig(j) && ig(j) === ig(i)) || timeKey(j.nome) === timeKey(i.nome))); return d ? `<br><small style="color:#b3261e"><b>⚠ Possível atleta repetido:</b> já indicado antes como ${esc(d.nome)} (${esc(d.ig)}) · ${posN(d.pos)} · ${esc(d.time)}. Vale a indicação mais antiga.</small>` : ''; })()}<br><span class="badge">${esc(i.status)}${i.motivo ? ': ' + esc(i.motivo) : ''}</span></div>
     <div class="ctas" style="margin:0;justify-content:flex-start"><button class="btn sec" data-ver="${esc(i.id)}">Ver fotos</button>${i.status !== 'aprovado' ? `<button class="btn pri" data-ap="${esc(i.id)}" ${A.pos !== 'tecnico' && ap >= 20 ? 'disabled' : ''}>Aprovar</button>` : ''}${i.status !== 'recusado' ? `<button class="btn sec" data-rc="${esc(i.id)}">Recusar</button>` : ''}</div></div></div>`).join('') : '<p class="hint">Nenhuma inscrição nesta posição.</p>');
   $('recarr').onclick = () => { A.lista = null; drawAdmin(); };
   el.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { const i = A.lista.find(x => x.id === b.dataset.ver), d = $('dlg'); d.innerHTML = `<div class="mb">${['prova', 'aut', 'foto'].filter(k => img(i[k])).map(k => `<b>${{ prova: 'Comprovação', aut: 'Autorização do responsável', foto: 'Foto' }[k]}</b><img src="${img(i[k])}" alt="" style="width:100%;border-radius:10px">`).join('')}<button class="btn sec" id="dClose">Fechar</button></div>`; d.showModal(); $('dClose').onclick = () => d.close(); });
