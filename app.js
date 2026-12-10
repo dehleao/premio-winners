@@ -133,19 +133,38 @@ const VIEWS = [['inicio', 'Início'], ['atletas', 'Atletas'], ['votar', 'Votar']
 function drawNav() {
   const v = VIEWS.concat(isAdmin() ? [['admin', 'Painel']] : []);
   const html = v.map(([k, t]) => `<a href="#${k}" data-v="${k}">${t}</a>`).join('');
-  $('nav').innerHTML = html; $('menu').innerHTML = html;
+  $('nav').innerHTML = html + '<i class="ind" id="navInd" aria-hidden="true"></i>'; $('menu').innerHTML = html;
   $('menu').querySelectorAll('a').forEach(a => a.onclick = () => toggleMenu(false));
   route();
 }
 function toggleMenu(open) { $('menu').hidden = !open; $('burger').setAttribute('aria-expanded', String(open)); $('burger').setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu'); }
+let vAtual = null;
+const ordem = v => { const i = VIEWS.findIndex(x => x[0] === v); return i < 0 ? VIEWS.length : i; };
+function moveInd(anim) {
+  const ind = $('navInd'), cur = $('nav').querySelector('a.on'); if (!ind) return;
+  if (!cur) { ind.style.opacity = 0; return; }
+  if (!anim) ind.style.transition = 'none';
+  ind.style.opacity = 1; ind.style.width = cur.offsetWidth - 28 + 'px'; ind.style.transform = `translateX(${cur.offsetLeft + 14}px)`;
+  if (!anim) { ind.offsetWidth; ind.style.transition = ''; }
+}
+addEventListener('resize', () => moveInd(false));
 function route() {
   const h = (location.hash || '#inicio').slice(1);
   const ok = VIEWS.some(x => x[0] === h) || h === 'admin';
   const v = h.startsWith('r-') ? 'regulamento' : ok ? h : 'inicio';
+  const novo = $('v-' + v), mudou = vAtual && vAtual !== v;
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
+  if (mudou && !calmo.matches && novo) {
+    novo.classList.remove('vin-r', 'vin-l'); novo.offsetWidth;
+    novo.classList.add(ordem(v) > ordem(vAtual) ? 'vin-r' : 'vin-l');
+    novo.addEventListener('animationend', () => novo.classList.remove('vin-r', 'vin-l'), { once: true });
+    const bar = $('pgBar'); if (bar) { bar.classList.remove('go'); bar.offsetWidth; bar.classList.add('go'); }
+  }
+  vAtual = v;
   document.querySelectorAll('#nav a,#menu a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
   if (v === 'inscricao' && API) drawI();
-  const cur = $('nav').querySelector('a.on'); if (cur) cur.scrollIntoView({ block: 'nearest', inline: 'center' });
+  const cur = $('nav').querySelector('a.on'); if (cur) cur.scrollIntoView({ block: 'nearest', inline: 'center', behavior: mudou && !calmo.matches ? 'smooth' : 'auto' });
+  moveInd(!!mudou);
   if (v === 'admin') drawAdmin();
 }
 addEventListener('hashchange', () => {

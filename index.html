@@ -322,6 +322,19 @@ img,video,canvas,svg{max-width:100%}
 @media(hover:hover){a.tcard:hover{transform:translateY(-3px);box-shadow:0 16px 30px rgba(58,70,33,.18)}}
 .tav{flex:none;width:52px;height:52px;border-radius:50%;object-fit:cover;background-color:#fff;display:grid;place-items:center;font:900 18px Inter,sans-serif;color:#fff;background:linear-gradient(135deg,var(--g),var(--g3));box-shadow:inset 0 0 0 2px rgba(226,185,78,.6)}
 .tinfo{display:flex;flex-direction:column;min-width:0}.tinfo b{font-weight:900;text-transform:uppercase;font-size:16px;line-height:1.15}.tinfo small{color:var(--mut);font-size:13px;overflow-wrap:anywhere}.tinfo .tpos{color:var(--g2);font-weight:700;margin-top:2px}
+/* transição entre abas */
+.strip .row{position:relative}
+.strip a.on{border-bottom-color:transparent}
+.ind{position:absolute;left:0;bottom:0;height:4px;width:0;border-radius:4px 4px 0 0;background:#fff;box-shadow:0 0 12px rgba(255,241,194,.9);transition:transform .45s cubic-bezier(.65,0,.35,1),width .45s cubic-bezier(.65,0,.35,1),opacity .2s;pointer-events:none}
+.pgbar{position:absolute;left:0;top:0;height:3px;width:100%;background:linear-gradient(90deg,transparent,#f3d37c,#fff4cc,#e2b94e,transparent);transform:scaleX(0);transform-origin:left;opacity:0;pointer-events:none;z-index:2}
+.pgbar.go{animation:pg .6s cubic-bezier(.65,0,.35,1)}
+@keyframes pg{0%{opacity:1;transform:scaleX(0)}70%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1)}}
+.view.vin-r{animation:vinR .45s cubic-bezier(.2,.8,.2,1)}
+.view.vin-l{animation:vinL .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes vinR{from{opacity:0;transform:translateX(48px)}to{opacity:1;transform:none}}
+@keyframes vinL{from{opacity:0;transform:translateX(-48px)}to{opacity:1;transform:none}}
+main{overflow-x:clip}
+@media(prefers-reduced-motion:reduce){.ind{transition:none}.strip a.on{border-bottom-color:#fff}.ind{display:none}}
 .view{display:none}.view.on{display:block}
 </style>
 </head>
@@ -332,7 +345,7 @@ img,video,canvas,svg{max-width:100%}
     <a class="brand" href="#inicio"><img src="logo-header.png" alt="Winner's"><span>Prêmio<br>Melhores<br>do Ano</span></a>
     <button class="burger" id="burger" aria-label="Abrir menu" aria-expanded="false"><i></i><i></i><i></i></button>
   </div>
-  <div class="strip"><div class="row" id="nav"></div><nav class="menu" id="menu" hidden></nav></div>
+  <div class="strip"><span class="pgbar" id="pgBar" aria-hidden="true"></span><div class="row" id="nav"></div><nav class="menu" id="menu" hidden></nav></div>
 </header>
 <div class="status"><div class="wrap"><p id="statusTxt"><b></b>Inscrições em breve · voto 100% popular</p></div></div>
 
