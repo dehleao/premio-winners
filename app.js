@@ -183,7 +183,7 @@ function route() {
   if (v === 'inscricao' && API) drawI();
   const cur = $('nav').querySelector('a.on'); if (cur) cur.scrollIntoView({ block: 'nearest', inline: 'center', behavior: mudou && !calmo.matches ? 'smooth' : 'auto' });
   moveInd(!!mudou);
-  if (v === 'admin') drawAdmin();
+  if (v === 'admin') { A.lista = null; A.times = null; drawAdmin(); }
 }
 addEventListener('hashchange', () => {
   route();
@@ -402,14 +402,17 @@ function bindTime() {
 }
 
 /* ---------- painel do organizador ---------- */
-const A = { tab: 'times', pos: 'ponteiro', lista: null, times: null };
+const A = { tab: 'pend', pos: 'ponteiro', lista: null, times: null };
 async function drawAdmin() {
   const el = $('admArea');
   if (!isAdmin()) { el.innerHTML = `<div class="card login" id="admLogin"></div>`; $('admLogin').innerHTML = loginHTML('Esta conta não é administradora.'); bindLogin($('admLogin')); return; }
-  el.innerHTML = `<div class="tabs"><button data-t="times" class="${A.tab === 'times' ? 'on' : ''}">Times</button><button data-t="insc" class="${A.tab === 'insc' ? 'on' : ''}">Inscrições</button><button data-t="grupos" class="${A.tab === 'grupos' ? 'on' : ''}">Grupos e votação</button><button data-t="cfg" class="${A.tab === 'cfg' ? 'on' : ''}">Configuração</button></div><div class="tabs" id="admPos"></div><div id="admBody"><p class="hint">Carregando...</p></div>`;
-  el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { A.tab = b.dataset.t; drawAdmin(); });
-  if (A.tab !== 'cfg' && A.tab !== 'times') tabs($('admPos'), A.pos, p => { A.pos = p; drawAdmin(); });
-  try { await ({ times: admTimes, insc: admInsc, grupos: admGrupos, cfg: admCfg })[A.tab]($('admBody')); }
+  if (!A.lista) A.lista = await API.inscricoes().catch(() => null);
+  if (!A.times) A.times = await API.times().catch(() => null);
+  const nP = (A.lista || []).filter(i => i.status === 'pendente').length + (A.times || []).filter(t => t.status === 'pendente').length;
+  el.innerHTML = `<div class="tabs"><button data-t="pend" class="${A.tab === 'pend' ? 'on' : ''}">Pendentes${nP ? ` <span class="nb">${nP}</span>` : ''}</button><button data-t="times" class="${A.tab === 'times' ? 'on' : ''}">Times</button><button data-t="insc" class="${A.tab === 'insc' ? 'on' : ''}">Inscrições</button><button data-t="grupos" class="${A.tab === 'grupos' ? 'on' : ''}">Grupos e votação</button><button data-t="cfg" class="${A.tab === 'cfg' ? 'on' : ''}">Configuração</button></div><div class="tabs" id="admPos"></div><div id="admBody"><p class="hint">Carregando...</p></div>`;
+  el.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { A.tab = b.dataset.t; if (A.tab === 'pend') { A.lista = null; A.times = null; } drawAdmin(); });
+  if (!['cfg', 'times', 'pend'].includes(A.tab)) tabs($('admPos'), A.pos, p => { A.pos = p; drawAdmin(); });
+  try { await ({ pend: el => admInsc(el, true), times: admTimes, insc: admInsc, grupos: admGrupos, cfg: admCfg })[A.tab]($('admBody')); }
   catch (e) { $('admBody').innerHTML = `<p class="hint">Erro: ${esc(e.message || e)}</p>`; }
 }
 async function admCfg(el) {
@@ -444,15 +447,22 @@ async function admTimes(el) {
     $('okRT').onclick = async () => { const m = $('motT').value.trim(); await API.setTime(t.id, { status: 'recusado', motivo: m }); await API.liberarNome(t.key).catch(() => { }); await API.despubTime(t.id).catch(() => { }); S.timesPub = S.timesPub.filter(p => p.uid !== t.id); drawTimes(); t.status = 'recusado'; t.motivo = m; d.close(); drawAdmin(); };
   });
 }
-async function admInsc(el) {
+const catDe = id => { const p = POS.find(x => x.id === id) || {}; return p.cat === 't' ? 'Técnico' : `${(CATS.find(c => c.id === p.cat) || {}).n || ''} · ${p.n || id}`; };
+async function admInsc(el, pend) {
   if (!A.lista) A.lista = await API.inscricoes();
-  const L = A.lista.filter(i => i.pos === A.pos), ap = L.filter(i => i.status === 'aprovado').length;
-  el.innerHTML = `<p><b>${ap}${A.pos === 'tecnico' ? '' : '/20'} aprovados</b> em ${posN(A.pos)} · ${L.length} inscrições, na ordem de envio. <button class="btn sec" id="recarr" style="min-height:36px;padding:0 14px">Recarregar</button></p>` + (L.length ? L.map((i, n) => `<div class="card" style="margin-top:10px"><div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
+  const apDe = pos => A.lista.filter(i => i.pos === pos && i.status === 'aprovado').length, cheio = pos => pos !== 'tecnico' && apDe(pos) >= 20;
+  const L = pend ? A.lista.filter(i => i.status === 'pendente') : A.lista.filter(i => i.pos === A.pos), ap = apDe(A.pos);
+  const tp = pend ? (A.times || []).filter(t => t.status === 'pendente').length : 0;
+  el.innerHTML = (pend
+    ? `<p><b>${L.length} indicaç${L.length === 1 ? 'ão' : 'ões'} aguardando aprovação</b>, masculino, feminino e técnico juntos, da mais antiga pra mais nova. Ao aprovar ou recusar, ela sai daqui e vai pra aba Inscrições da posição. <button class="btn sec" id="recarr" style="min-height:36px;padding:0 14px">Recarregar</button></p>${tp ? `<div class="card" style="margin-top:10px"><b>${tp} time${tp > 1 ? 's' : ''} aguardando aprovação.</b> <button class="btn pri" id="irTimes" style="min-height:36px;padding:0 14px">Ver em Times</button></div>` : ''}`
+    : `<p><b>${ap}${A.pos === 'tecnico' ? '' : '/20'} aprovados</b> em ${posN(A.pos)} · ${L.length} inscrições, na ordem de envio. <button class="btn sec" id="recarr" style="min-height:36px;padding:0 14px">Recarregar</button></p>`)
+    + (L.length ? L.map((i, n) => `<div class="card" style="margin-top:10px">${pend ? `<div style="margin-bottom:10px"><span class="badge" style="background:var(--g);color:#fff">${esc(catDe(i.pos))}</span> <small>${apDe(i.pos)}${i.pos === 'tecnico' ? '' : '/20'} aprovados nesta posição</small></div>` : ''}<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
     ${img(i.foto) ? `<img src="${img(i.foto)}" alt="" style="width:90px;height:110px;object-fit:cover;border-radius:10px">` : ''}
     <div style="flex:1 1 260px"><b>${n + 1}. ${esc(i.nome)}</b> · ${esc(i.ig)} · ${esc(i.time)}<br><small>${esc(i.conq)} · ${esc(i.camp)}${i.menor || (i.nasc && idade(i.nasc) < 18) ? ' · <b>MENOR</b>' : ''}</small><br><small>Indicado por ${esc(i.respNome)} (${esc(i.respFunc)}) · ${esc(i.email)}</small>${i.provaLink && /^https:\/\//.test(i.provaLink) ? `<br><small><a href="${esc(i.provaLink)}" target="_blank" rel="noopener">link da prova</a></small>` : ''}
     ${(() => { const ig = x => String(x.ig || '').toLowerCase().replace(/^@/, '').trim(), all = A.lista, me = all.indexOf(i), d = all.slice(0, me).find(j => j.status !== 'recusado' && ((ig(j) && ig(j) === ig(i)) || timeKey(j.nome) === timeKey(i.nome))); return d ? `<br><small style="color:#b3261e"><b>⚠ Possível atleta repetido:</b> já indicado antes como ${esc(d.nome)} (${esc(d.ig)}) · ${posN(d.pos)} · ${esc(d.time)}. Vale a indicação mais antiga.</small>` : ''; })()}<br><span class="badge">${esc(i.status)}${i.motivo ? ': ' + esc(i.motivo) : ''}</span></div>
-    <div class="ctas" style="margin:0;justify-content:flex-start"><button class="btn sec" data-ver="${esc(i.id)}">Ver fotos</button>${i.status !== 'aprovado' ? `<button class="btn pri" data-ap="${esc(i.id)}" ${A.pos !== 'tecnico' && ap >= 20 ? 'disabled' : ''}>Aprovar</button>` : ''}${i.status !== 'recusado' ? `<button class="btn sec" data-rc="${esc(i.id)}">Recusar</button>` : ''}</div></div></div>`).join('') : '<p class="hint">Nenhuma inscrição nesta posição.</p>');
-  $('recarr').onclick = () => { A.lista = null; drawAdmin(); };
+    <div class="ctas" style="margin:0;justify-content:flex-start"><button class="btn sec" data-ver="${esc(i.id)}">Ver fotos</button>${i.status !== 'aprovado' ? `<button class="btn pri" data-ap="${esc(i.id)}" ${cheio(i.pos) ? 'disabled title="Posição já tem 20 aprovados"' : ''}>Aprovar</button>` : ''}${i.status !== 'recusado' ? `<button class="btn sec" data-rc="${esc(i.id)}">Recusar</button>` : ''}</div></div></div>`).join('') : `<p class="hint">${pend ? 'Nenhuma indicação pendente. Tudo em dia!' : 'Nenhuma inscrição nesta posição.'}</p>`);
+  $('recarr').onclick = () => { A.lista = null; A.times = null; drawAdmin(); };
+  if ($('irTimes')) $('irTimes').onclick = () => { A.tab = 'times'; drawAdmin(); };
   el.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { const i = A.lista.find(x => x.id === b.dataset.ver), d = $('dlg'); d.innerHTML = `<div class="mb">${['prova', 'aut', 'foto'].filter(k => img(i[k])).map(k => `<b>${{ prova: 'Comprovação', aut: 'Autorização do responsável', foto: 'Foto' }[k]}</b><img src="${img(i[k])}" alt="" style="width:100%;border-radius:10px">`).join('')}<button class="btn sec" id="dClose">Fechar</button></div>`; d.showModal(); $('dClose').onclick = () => d.close(); });
   el.querySelectorAll('[data-ap]').forEach(b => b.onclick = async () => {
     const i = A.lista.find(x => x.id === b.dataset.ap); b.disabled = true;
