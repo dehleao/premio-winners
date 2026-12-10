@@ -200,7 +200,7 @@ function drawA() {
 function openA(id) {
   const a = atleta(id), d = $('dlg'), g = gOf(id);
   d.innerHTML = `<div class="mh">${avatar(a)}<div class="t"><small>Melhor ${posN(a.pos)}</small><h3>${esc(a.nome)}</h3><small>${esc(sub(a, g))}</small></div></div>
-  <div class="mb"><dl><dt>Joga desde</dt><dd>${esc(a.desde)}</dd><dt>História</dt><dd>${esc(a.hist)}</dd><dt>Conquista que classificou</dt><dd>${esc(a.conq)}</dd>${a.orgulho ? `<dt>Conquista de 2026 de que mais se orgulha</dt><dd>${esc(a.orgulho)}</dd>` : ''}${a.curio ? `<dt>Curiosidade</dt><dd>${esc(a.curio)}</dd>` : ''}<dt>Instagram</dt><dd>${esc(a.ig)}</dd>${a.cred ? `<dt>Foto</dt><dd>${esc(a.cred)}</dd>` : ''}</dl>
+  <div class="mb"><dl><dt>Time</dt><dd>${esc(a.time)}</dd>${a.desde ? `<dt>Joga desde</dt><dd>${esc(a.desde)}</dd>` : ''}${a.hist ? `<dt>História</dt><dd>${esc(a.hist)}</dd>` : ''}<dt>Conquista que classificou</dt><dd>${esc(a.conq)}</dd>${a.orgulho ? `<dt>Conquista de 2026 de que mais se orgulha</dt><dd>${esc(a.orgulho)}</dd>` : ''}${a.curio ? `<dt>Curiosidade</dt><dd>${esc(a.curio)}</dd>` : ''}<dt>Instagram</dt><dd>${esc(a.ig)}</dd>${a.cred ? `<dt>Foto</dt><dd>${esc(a.cred)}</dd>` : ''}</dl>
   ${g && g.aberto && g.fase === 'final' ? `<a class="btn pri" href="#votar" id="dVote">Votar na final</a>` : ''}<button class="btn sec" id="dClose">Fechar</button></div>`;
   d.showModal(); $('dClose').onclick = () => d.close();
   if ($('dVote')) $('dVote').onclick = () => { d.close(); S.tabV = a.pos; drawV(); };
@@ -321,17 +321,15 @@ const timeSolto = v => semAcento(v).replace(/\b(volei|voleibol|volley|vb|time|eq
 function bindForm() {
   const f = $('fInsc');
   $('selPos').innerHTML = '<option value="">Escolha</option>' + POS.map(p => `<option value="${p.id}">${p.n}</option>`).join('');
-  f.hist.oninput = () => $('cnt').textContent = f.hist.value.length + '/250';
   f.cpf.oninput = () => { const c = soDig(f.cpf.value).slice(0, 11); f.cpf.value = c.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2'); };
   $('nasc').onchange = () => { const m = $('nasc').value && idade($('nasc').value) < 18; $('autWrap').hidden = !m; $('aut').required = !!m; };
   f.onsubmit = async e => {
     e.preventDefault(); const msg = $('fMsg'), btn = $('fBtn');
     if (!S.user) { toast(msg, 'Entre com sua conta Google (botão acima) pra enviar.'); $('inscLogin').scrollIntoView({ behavior: 'smooth' }); return; }
     if (!cpfOk(f.cpf.value)) { toast(msg, 'Confira o CPF do atleta: o número não é válido.'); f.cpf.focus(); return; }
-    if (!/^\d{4}$/.test(f.desde.value)) { toast(msg, 'Em "Desde quando joga", coloque o ano com 4 números.'); return; }
     btn.disabled = true; toast(msg, 'Preparando as imagens...');
     try {
-      const d = {}; ['nome', 'ig', 'pos', 'nasc', 'cat', 'zap', 'conq', 'camp', 'provaLink', 'cred', 'desde', 'hist', 'orgulho', 'curio'].forEach(k => d[k] = f[k].value.trim());
+      const d = {}; ['nome', 'ig', 'pos', 'nasc', 'cat', 'zap', 'conq', 'camp', 'provaLink', 'cred'].forEach(k => d[k] = f[k].value.trim());
       d.email = S.user.email; d.uid = S.user.uid;
       const T = S.time; d.time = T.nome; d.timeKey = T.key; d.respNome = T.respNome; d.respFunc = T.respFunc; d.vaga = d.pos + '__' + S.user.uid;
       if (await API.vagaUsada(d.vaga)) { toast(msg, `O ${T.nome} já indicou um atleta em ${posN(d.pos)}. Cada time indica só 1 atleta por posição.`); btn.disabled = false; return; }
@@ -410,7 +408,7 @@ async function admInsc(el) {
   el.querySelectorAll('[data-ap]').forEach(b => b.onclick = async () => {
     const i = A.lista.find(x => x.id === b.dataset.ap); b.disabled = true;
     if (!A.times) A.times = await API.times().catch(() => []); const tm = A.times.find(t => t.id === i.uid) || {};
-    await API.salvarAtleta({ id: i.id, nome: i.nome, ig: i.ig, pos: i.pos, time: i.time, timeIg: tm.ig || '', timeCid: tm.cidade || '', timeLogo: img(tm.logo) ? await compress(tm.logo, 160, .82) : '', desde: i.desde, hist: i.hist, conq: i.conq + ' · ' + i.camp, orgulho: i.orgulho, curio: i.curio, cred: i.cred, foto: img(i.foto) ? await compress(i.foto, 380, .78) : '' });
+    await API.salvarAtleta({ id: i.id, nome: i.nome, ig: i.ig, pos: i.pos, time: i.time, timeIg: tm.ig || '', timeCid: tm.cidade || '', timeLogo: img(tm.logo) ? await compress(tm.logo, 160, .82) : '', conq: i.conq + ' · ' + i.camp, cred: i.cred || '', foto: img(i.foto) ? await compress(i.foto, 380, .78) : '' });
     await API.setStatus(i.id, 'aprovado'); i.status = 'aprovado'; S.atletas = await API.atletas(); drawA(); drawAdmin();
   });
   el.querySelectorAll('[data-rc]').forEach(b => b.onclick = () => {

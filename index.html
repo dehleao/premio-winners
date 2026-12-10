@@ -407,8 +407,8 @@ main{overflow-x:clip}
 
 <!-- ATLETAS -->
 <section class="view" id="v-atletas"><div class="sec"><div class="wrap"><span class="mark"></span>
-  <h2>Conheça os atletas</h2>
-  <p class="lead">Toque no atleta pra ver a história dele e a conquista de 2026 que o trouxe até aqui.</p>
+  <h2>Atletas</h2>
+  <p class="lead">Os atletas confirmados em cada posição, com o time que indicou.</p>
   <div class="tabs" id="tabsA"></div>
   <div class="cards" id="athGrid"></div>
 </div></div></section>
@@ -471,13 +471,9 @@ main{overflow-x:clip}
       <label>Print da comprovação <em>*</em><input required type="file" accept="image/*" name="prova"><span class="hint">Atleta: arte oficial com nome ou foto, campeonato, prêmio e 2026. Técnico: registro de que é técnico do time em 2026 (post do time, súmula, ficha ou declaração).</span></label>
       <label>Link da publicação oficial<input name="provaLink" type="url" maxlength="300" placeholder="https://instagram.com/p/..."></label>
     </fieldset>
-    <fieldset><legend>Conheça o atleta</legend>
-      <label>Foto em quadra <em>*</em><input required type="file" accept="image/*" name="foto"></label>
+    <fieldset><legend>Foto do atleta</legend>
+      <label>Foto do atleta (de preferência em quadra) <em>*</em><input required type="file" accept="image/*" name="foto"><span class="hint">Aparece no site e na votação, junto com o nome do time que indicou.</span></label>
       <label>Crédito da foto<input name="cred" maxlength="40" placeholder="@fotografo"></label>
-      <label>Desde quando joga vôlei <em>*</em><input required name="desde" inputmode="numeric" maxlength="4" placeholder="2015"></label>
-      <label>História no vôlei em até 3 linhas <em>*</em><textarea required name="hist" maxlength="250" rows="3"></textarea><span class="hint" id="cnt">0/250</span></label>
-      <label>Conquista de 2026 que mais te orgulha <em>*</em><input required name="orgulho" maxlength="100"></label>
-      <label>Apelido ou curiosidade<input name="curio" maxlength="100"></label>
     </fieldset>
     <label class="chk"><input type="checkbox" required> O atleta sabe da indicação, aceita participar, segue o @winnersvolei e vai compartilhar o anúncio nos stories marcando o perfil.</label>
     <label class="chk"><input type="checkbox" required> O atleta não é federado e não jogou liga profissional em 2026.</label>
@@ -533,7 +529,7 @@ main{overflow-x:clip}
         <li>Cada time pode ter no máximo 1 atleta inscrito em cada posição (por exemplo, 1 ponteiro, 1 oposto, 1 central, 1 levantador, 1 líbero e 1 técnico por time). Uma indicação recusada libera a vaga do time naquela posição.</li>
     <li>Cada atleta tem uma só inscrição, em um só time e uma só posição, mesmo que jogue em mais de um time: só um time pode indicá-lo. O site identifica o atleta pelo CPF (com a data de nascimento para conferir a idade) e não aceita uma segunda inscrição com o mesmo CPF, venha ela de qualquer time. Se o atleta já foi inscrito por outra pessoa, vale a primeira inscrição enviada; a correção de dados é pedida à organização.</li>
     <li>O CPF não fica armazenado: o site guarda apenas um código embaralhado gerado a partir dele, usado só para evitar inscrições repetidas. Inscrição com CPF ou data de nascimento falsos é recusada ou desclassificada.</li>
-    <li>Também são pedidos foto em quadra, time atual, desde quando joga, uma história curta (até 250 caracteres) e a conquista de 2026 de que mais se orgulha, para o "Conheça o atleta". A organização pode corrigir erros de digitação e encurtar textos, sem mudar o sentido.</li>
+    <li>Também é pedida uma foto do atleta, que aparece no site e na votação junto com o nome do time que o indicou. A organização pode corrigir erros de digitação e encurtar textos, sem mudar o sentido.</li>
   </ol></section>
   <section id="r-vagas"><h3>5. Vagas e grupos</h3><ol>
     <li>Cada posição de atleta tem no máximo 20 participantes: os 20 primeiros com inscrição completa e aprovada, pela ordem de envio. Os seguintes ficam numa fila de espera, que só anda se alguém for recusado ou desistir até a divulgação dos participantes.</li>
