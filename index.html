@@ -443,12 +443,10 @@ main{overflow-x:clip}
       <label>Seu nome completo <em>*</em><input required name="respNome" maxlength="60"></label>
       <label>Sua função no time <em>*</em><select required name="respFunc"></select></label>
       <label>Seu WhatsApp <em>*</em><input required name="respZap" inputmode="tel" maxlength="20"></label>
-      <label>Seu @ do Instagram <em>*</em><input required name="respIg" maxlength="40" placeholder="@seuperfil"></label>
     </fieldset>
     <fieldset><legend>Time</legend>
       <label>Nome do time <em>*</em><input required name="nome" maxlength="60"><span class="hint">Escreva o nome oficial, igual ao Instagram do time. Não dá pra cadastrar dois times com o mesmo nome.</span></label>
       <label>@ do time no Instagram <em>*</em><input required name="ig" maxlength="40" placeholder="@seutime"></label>
-      <label>Cidade <em>*</em><input required name="cidade" maxlength="60"></label>
       <label>Logo do time <em>*</em><input required type="file" accept="image/*" name="logo"><span class="hint">Aparece no site, na lista de times participantes. Pode ser print do perfil do time.</span></label>
     </fieldset>
     <label class="chk"><input type="checkbox" required> <span>Declaro que sou responsável pelo time (dono, ADM ou técnico), que as informações deste cadastro são verdadeiras e que li e aceito o <a href="#regulamento">regulamento</a>. Sei que informação falsa leva à recusa ou exclusão do time.</span></label>
@@ -458,26 +456,16 @@ main{overflow-x:clip}
   <form id="fInsc" hidden>
     <fieldset><legend>Passo 2 de 2: indicar atleta</legend>
       <label>Nome do atleta (como aparece no time) <em>*</em><input required name="nome" maxlength="60"></label>
-      <label>@ do Instagram (perfil aberto) <em>*</em><input required name="ig" maxlength="40" placeholder="@seuperfil"></label>
-      <label>Posição em que concorre <em>*</em><select required name="pos" id="selPos"></select></label>
+      <label>@ do Instagram do atleta <em>*</em><input required name="ig" maxlength="40" placeholder="@perfil"></label>
+      <label>Posição <em>*</em><select required name="pos" id="selPos"></select></label>
       <label>CPF do atleta <em>*</em><input required name="cpf" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="000.000.000-00"><span class="hint">Serve só pra impedir que o mesmo atleta seja inscrito duas vezes. O CPF não fica salvo: o site guarda apenas um código embaralhado, que não aparece pra ninguém.</span></label>
-      <label>Data de nascimento do atleta <em>*</em><input required type="date" name="nasc" id="nasc"></label>
-      <label>Categoria em que conquistou <em>*</em><select required name="cat"><option value="">Escolha</option><option>Sub-18</option><option>Sub-19</option><option>Sub-21</option><option>Adulto</option><option>Master</option></select></label>
-      <label id="autWrap" hidden>Autorização do responsável (menor de 18) <em>*</em><input type="file" accept="image/*" name="aut" id="aut"><span class="hint">Foto da autorização assinada, com nome e CPF do responsável.</span></label>
-      <label>WhatsApp pra contato <em>*</em><input required name="zap" inputmode="tel" maxlength="20"></label>
-    </fieldset>
-    <fieldset><legend>Conquista de 2026</legend>
       <label>O que conquistou <em>*</em><select required name="conq"><option value="">Escolha</option><option>MVP</option><option>Destaque de partida</option><option>Seleção dos melhores</option><option>Técnico de time</option></select></label>
-      <label>Em qual campeonato (técnico: nome do time) <em>*</em><input required name="camp" maxlength="80"></label>
+      <label>Em qual campeonato de 2026 <em>*</em><input required name="camp" maxlength="80"><span class="hint">Técnico: escreva "técnico do time".</span></label>
+      <label>Foto do atleta <em>*</em><input required type="file" accept="image/*" name="foto"><span class="hint">De preferência em quadra. Aparece no site e na votação, com o nome do time.</span></label>
+      <label class="chk"><input type="checkbox" name="menor" id="nasc"> O atleta tem menos de 18 anos</label>
+      <label id="autWrap" hidden>Autorização do responsável (menor de 18) <em>*</em><input type="file" accept="image/*" name="aut" id="aut"><span class="hint">Foto da autorização assinada, com nome e CPF do responsável.</span></label>
     </fieldset>
-    <fieldset><legend>Foto do atleta</legend>
-      <label>Foto do atleta (de preferência em quadra) <em>*</em><input required type="file" accept="image/*" name="foto"><span class="hint">Aparece no site e na votação, junto com o nome do time que indicou.</span></label>
-      <label>Crédito da foto<input name="cred" maxlength="40" placeholder="@fotografo"></label>
-    </fieldset>
-    <label class="chk decl"><input type="checkbox" required> <span><b>Declaração de veracidade:</b> declaro, como responsável pelo time, que todas as informações desta indicação são verdadeiras, inclusive o reconhecimento de 2026, o campeonato, o CPF e a data de nascimento do atleta. Sei que informação falsa leva à desclassificação do atleta, pode levar à exclusão do time do prêmio e, se o prêmio já tiver sido entregue, à devolução do troféu.</span></label>
-    <label class="chk"><input type="checkbox" required> O atleta sabe da indicação, aceita participar, segue o @winnersvolei e vai compartilhar o anúncio nos stories marcando o perfil.</label>
-    <label class="chk"><input type="checkbox" required> O atleta não é federado e não jogou liga profissional em 2026.</label>
-    <label class="chk"><input type="checkbox" required> <span>Li e aceito o <a href="#regulamento">regulamento</a> do prêmio, inclusive o uso de imagem.</span></label>
+    <label class="chk decl"><input type="checkbox" required> <span><b>Declaração de veracidade:</b> declaro, como responsável pelo time, que as informações desta indicação são verdadeiras; que o atleta sabe da indicação, aceita participar e não é federado nem jogou liga profissional em 2026; e que li e aceito o <a href="#regulamento">regulamento</a>, inclusive o uso de imagem. Sei que informação falsa leva à desclassificação do atleta, pode excluir o time do prêmio e, se o troféu já tiver sido entregue, obriga a devolvê-lo.</span></label>
     <button class="btn pri" type="submit" id="fBtn">Indicar atleta</button>
     <p class="hint" id="fMsg" aria-live="polite"></p>
   </form>
@@ -530,8 +518,8 @@ main{overflow-x:clip}
     <li>A inscrição só é considerada completa com todos os campos obrigatórios e a comprovação. Para a fila, vale a hora do envio da inscrição completa.</li>
     <li>O participante precisa ter perfil aberto no Instagram, seguir o @winnersvolei e compartilhar o post de anúncio nos stories marcando o perfil. Quem deixar de seguir ou fechar o perfil durante o prêmio pode ser desclassificado.</li>
         <li>Cada time pode ter no máximo 1 atleta inscrito em cada posição (por exemplo, 1 ponteiro, 1 oposto, 1 central, 1 levantador, 1 líbero e 1 técnico por time). Uma indicação recusada libera a vaga do time naquela posição.</li>
-    <li>Cada atleta tem uma só inscrição, em um só time e uma só posição, mesmo que jogue em mais de um time: só um time pode indicá-lo. O site identifica o atleta pelo CPF (com a data de nascimento para conferir a idade) e não aceita uma segunda inscrição com o mesmo CPF, venha ela de qualquer time. Se o atleta já foi inscrito por outra pessoa, vale a primeira inscrição enviada; a correção de dados é pedida à organização.</li>
-    <li>O CPF não fica armazenado: o site guarda apenas um código embaralhado gerado a partir dele, usado só para evitar inscrições repetidas. Inscrição com CPF ou data de nascimento falsos é recusada ou desclassificada.</li>
+    <li>Cada atleta tem uma só inscrição, em um só time e uma só posição, mesmo que jogue em mais de um time: só um time pode indicá-lo. O site identifica o atleta pelo CPF e não aceita uma segunda inscrição com o mesmo CPF, venha ela de qualquer time. Se o atleta já foi inscrito por outra pessoa, vale a primeira inscrição enviada; a correção de dados é pedida à organização.</li>
+    <li>O CPF não fica armazenado: o site guarda apenas um código embaralhado gerado a partir dele, usado só para evitar inscrições repetidas. Inscrição com CPF falso é recusada ou desclassificada.</li>
     <li>Também é pedida uma foto do atleta, que aparece no site e na votação junto com o nome do time que o indicou. A organização pode corrigir erros de digitação e encurtar textos, sem mudar o sentido.</li>
   </ol></section>
   <section id="r-vagas"><h3>5. Vagas e grupos</h3><ol>

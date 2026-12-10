@@ -296,7 +296,7 @@ async function drawI() {
   if (S.insc === null && T.status === 'aprovado') { try { S.insc = await API.minhasInscricoes(S.user.uid); } catch (e) { S.insc = []; } }
   const L = { pendente: 'em análise', aprovado: 'aprovada', recusado: 'não aprovada' };
   const usadas = (S.insc || []).filter(i => i.status !== 'recusado');
-  st.innerHTML = `<div class="card" style="margin-top:12px"><b>${esc(T.nome)}</b> · ${esc(T.ig)} · ${esc(T.cidade)}<p>${TL[T.status] || ''}${T.motivo ? ' Motivo: ' + esc(T.motivo) : ''}</p>${T.status === 'aprovado' ? `<div class="posok">${POS.map(p => { const i = usadas.find(x => x.pos === p.id); return `<div class="${i ? 'on' : ''}"><small>${p.n}</small><b>${i ? esc(i.nome) + ' · ' + L[i.status] : 'vaga livre'}</b></div>`; }).join('')}</div>` : ''}<p class="hint">Responsável: ${esc(T.respNome)} (${esc(T.respFunc)}). Dúvidas: botão Fale conosco.</p></div>`;
+  st.innerHTML = `<div class="card" style="margin-top:12px"><b>${esc(T.nome)}</b> · ${esc(T.ig)}<p>${TL[T.status] || ''}${T.motivo ? ' Motivo: ' + esc(T.motivo) : ''}</p>${T.status === 'aprovado' ? `<div class="posok">${POS.map(p => { const i = usadas.find(x => x.pos === p.id); return `<div class="${i ? 'on' : ''}"><small>${p.n}</small><b>${i ? esc(i.nome) + ' · ' + L[i.status] : 'vaga livre'}</b></div>`; }).join('')}</div>` : ''}<p class="hint">Responsável: ${esc(T.respNome)} (${esc(T.respFunc)}). Dúvidas: botão Fale conosco.</p></div>`;
   if (T.status !== 'aprovado') return;
   [...$('selPos').options].forEach(o => { if (o.value) { o.disabled = usadas.some(i => i.pos === o.value); o.textContent = posN(o.value) + (o.disabled ? ' (já indicado)' : ''); } });
   f.hidden = usadas.length >= POS.length;
@@ -307,7 +307,7 @@ function cpfOk(v) {
   for (const t of [9, 10]) { let s = 0; for (let i = 0; i < t; i++) s += +c[i] * (t + 1 - i); if (((s * 10) % 11) % 10 !== +c[t]) return false; }
   return true;
 }
-// o CPF vira um código embaralhado (PBKDF2), que é o id da inscrição: o CPF nunca é salvo. A data de nascimento confere a idade.
+// o CPF vira um código embaralhado (PBKDF2), que é o id da inscrição: o CPF nunca é salvo.
 // Só o CPF entra na chave, pra uma data digitada diferente não permitir inscrever o mesmo atleta de novo.
 async function chaveAtleta(cpf) {
   const enc = new TextEncoder(), k = await crypto.subtle.importKey('raw', enc.encode(soDig(cpf)), 'PBKDF2', false, ['deriveBits']);
@@ -322,14 +322,15 @@ function bindForm() {
   const f = $('fInsc');
   $('selPos').innerHTML = '<option value="">Escolha</option>' + POS.map(p => `<option value="${p.id}">${p.n}</option>`).join('');
   f.cpf.oninput = () => { const c = soDig(f.cpf.value).slice(0, 11); f.cpf.value = c.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2'); };
-  $('nasc').onchange = () => { const m = $('nasc').value && idade($('nasc').value) < 18; $('autWrap').hidden = !m; $('aut').required = !!m; };
+  $('nasc').onchange = () => { const m = $('nasc').checked; $('autWrap').hidden = !m; $('aut').required = m; };
   f.onsubmit = async e => {
     e.preventDefault(); const msg = $('fMsg'), btn = $('fBtn');
     if (!S.user) { toast(msg, 'Entre com sua conta Google (botão acima) pra enviar.'); $('inscLogin').scrollIntoView({ behavior: 'smooth' }); return; }
     if (!cpfOk(f.cpf.value)) { toast(msg, 'Confira o CPF do atleta: o número não é válido.'); f.cpf.focus(); return; }
     btn.disabled = true; toast(msg, 'Preparando as imagens...');
     try {
-      const d = {}; ['nome', 'ig', 'pos', 'nasc', 'cat', 'zap', 'conq', 'camp', 'cred'].forEach(k => d[k] = f[k].value.trim());
+      const d = {}; ['nome', 'ig', 'pos', 'conq', 'camp'].forEach(k => d[k] = f[k].value.trim());
+      d.menor = f.menor.checked;
       d.email = S.user.email; d.uid = S.user.uid; d.decl = 'Declaração de veracidade aceita em ' + new Date().toLocaleString('pt-BR');
       const T = S.time; d.time = T.nome; d.timeKey = T.key; d.respNome = T.respNome; d.respFunc = T.respFunc; d.vaga = d.pos + '__' + S.user.uid;
       if (await API.vagaUsada(d.vaga)) { toast(msg, `O ${T.nome} já indicou um atleta em ${posN(d.pos)}. Cada time indica só 1 atleta por posição.`); btn.disabled = false; return; }
@@ -338,7 +339,7 @@ function bindForm() {
       d.aut = f.aut.files[0] ? await compress(f.aut.files[0], 1300, .75) : '';
       toast(msg, 'Enviando...');
       await API.inscrever(chave, d);
-      S.insc = [...(S.insc || []), { ...d, status: 'pendente' }]; f.reset(); drawI(); toast(msg, '');
+      S.insc = [...(S.insc || []), { ...d, status: 'pendente' }]; f.reset(); $('autWrap').hidden = true; $('aut').required = false; drawI(); toast(msg, '');
       $('inscStatus').scrollIntoView({ behavior: 'smooth' });
     } catch (err) { toast(msg, String(err.message || err).includes('permission') ? (S.cfg.inscricoes ? 'Este atleta já foi inscrito (por este ou por outro time): cada atleta só pode ter uma inscrição. Se acha que é engano, chame no Fale conosco.' : 'As inscrições estão fechadas.') : 'Falhou o envio. Confira a conexão e tente de novo.'); }
     btn.disabled = false;
@@ -351,7 +352,7 @@ function bindTime() {
   f.onsubmit = async e => {
     e.preventDefault(); const msg = $('tMsg'), btn = $('tBtn');
     if (!S.user) { toast(msg, 'Entre com a sua conta Google (botão acima).'); return; }
-    const d = {}; ['respNome', 'respFunc', 'respZap', 'respIg', 'nome', 'ig', 'cidade'].forEach(k => d[k] = f[k].value.trim());
+    const d = {}; ['respNome', 'respFunc', 'respZap', 'nome', 'ig'].forEach(k => d[k] = f[k].value.trim());
     d.key = timeKey(d.nome); d.email = S.user.email;
     if (!d.key) { toast(msg, 'Confira o nome do time.'); return; }
     btn.disabled = true;
@@ -384,7 +385,7 @@ async function admCfg(el) {
 async function admTimes(el) {
   if (!A.times) A.times = await API.times();
   const T = A.times, n = s => T.filter(t => t.status === s).length;
-  el.innerHTML = `<p><b>${n('aprovado')} aprovados · ${n('pendente')} em análise · ${n('recusado')} recusados</b> <button class="btn sec" id="recT" style="min-height:36px;padding:0 14px">Recarregar</button></p>` + (T.length ? T.map((t, k) => `<div class="card" style="margin-top:10px">${img(t.logo) ? `<img src="${img(t.logo)}" alt="" style="width:64px;height:64px;object-fit:contain;border-radius:50%;background:#fff;float:right">` : ''}<b>${k + 1}. ${esc(t.nome)}</b> · ${esc(t.ig)} · ${esc(t.cidade)}${t.camps ? `<br><small>Campeonatos: ${esc(t.camps)}</small>` : ''}<br><small>Responsável: ${esc(t.respNome)} (${esc(t.respFunc)}) · ${esc(t.respIg)} · WhatsApp ${esc(t.respZap)} · ${esc(t.email)}</small>${T.some(o => o !== t && o.status !== 'recusado' && timeSolto(o.nome) && timeSolto(o.nome) === timeSolto(t.nome)) ? '<br><small style="color:#b3261e"><b>⚠ Nome parecido com outro time cadastrado.</b> Confira se não é o mesmo time.</small>' : ''}<br><span class="badge">${esc(t.status)}${t.motivo ? ': ' + esc(t.motivo) : ''}</span><div class="ctas" style="margin:8px 0 0;justify-content:flex-start">${t.status !== 'aprovado' ? `<button class="btn pri" data-tap="${esc(t.id)}">Aprovar time</button>` : ''}${t.status !== 'recusado' ? `<button class="btn sec" data-trc="${esc(t.id)}">Recusar</button>` : ''}</div></div>`).join('') : '<p class="hint">Nenhum time cadastrado ainda.</p>');
+  el.innerHTML = `<p><b>${n('aprovado')} aprovados · ${n('pendente')} em análise · ${n('recusado')} recusados</b> <button class="btn sec" id="recT" style="min-height:36px;padding:0 14px">Recarregar</button></p>` + (T.length ? T.map((t, k) => `<div class="card" style="margin-top:10px">${img(t.logo) ? `<img src="${img(t.logo)}" alt="" style="width:64px;height:64px;object-fit:contain;border-radius:50%;background:#fff;float:right">` : ''}<b>${k + 1}. ${esc(t.nome)}</b> · ${esc(t.ig)}${t.camps ? `<br><small>Campeonatos: ${esc(t.camps)}</small>` : ''}<br><small>Responsável: ${esc(t.respNome)} (${esc(t.respFunc)}) · WhatsApp ${esc(t.respZap)} · ${esc(t.email)}</small>${T.some(o => o !== t && o.status !== 'recusado' && timeSolto(o.nome) && timeSolto(o.nome) === timeSolto(t.nome)) ? '<br><small style="color:#b3261e"><b>⚠ Nome parecido com outro time cadastrado.</b> Confira se não é o mesmo time.</small>' : ''}<br><span class="badge">${esc(t.status)}${t.motivo ? ': ' + esc(t.motivo) : ''}</span><div class="ctas" style="margin:8px 0 0;justify-content:flex-start">${t.status !== 'aprovado' ? `<button class="btn pri" data-tap="${esc(t.id)}">Aprovar time</button>` : ''}${t.status !== 'recusado' ? `<button class="btn sec" data-trc="${esc(t.id)}">Recusar</button>` : ''}</div></div>`).join('') : '<p class="hint">Nenhum time cadastrado ainda.</p>');
   $('recT').onclick = () => { A.times = null; drawAdmin(); };
   el.querySelectorAll('[data-tap]').forEach(b => b.onclick = async () => { const t = T.find(x => x.id === b.dataset.tap); b.disabled = true; await API.setTime(t.id, { status: 'aprovado', motivo: '' }); t.status = 'aprovado'; t.motivo = ''; drawAdmin(); });
   el.querySelectorAll('[data-trc]').forEach(b => b.onclick = () => {
@@ -399,7 +400,7 @@ async function admInsc(el) {
   const L = A.lista.filter(i => i.pos === A.pos), ap = L.filter(i => i.status === 'aprovado').length;
   el.innerHTML = `<p><b>${ap}${A.pos === 'tecnico' ? '' : '/20'} aprovados</b> em ${posN(A.pos)} · ${L.length} inscrições, na ordem de envio. <button class="btn sec" id="recarr" style="min-height:36px;padding:0 14px">Recarregar</button></p>` + (L.length ? L.map((i, n) => `<div class="card" style="margin-top:10px"><div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
     ${img(i.foto) ? `<img src="${img(i.foto)}" alt="" style="width:90px;height:110px;object-fit:cover;border-radius:10px">` : ''}
-    <div style="flex:1 1 260px"><b>${n + 1}. ${esc(i.nome)}</b> · ${esc(i.ig)} · ${esc(i.time)}<br><small>${esc(i.conq)} · ${esc(i.camp)} · ${esc(i.cat)} · nasc. ${esc(i.nasc)}${i.nasc && idade(i.nasc) < 18 ? ' · <b>MENOR</b>' : ''}</small><br><small>Indicado por ${esc(i.respNome)} (${esc(i.respFunc)}) · ${esc(i.email)} · WhatsApp ${esc(i.zap)}</small>${i.provaLink && /^https:\/\//.test(i.provaLink) ? `<br><small><a href="${esc(i.provaLink)}" target="_blank" rel="noopener">link da prova</a></small>` : ''}
+    <div style="flex:1 1 260px"><b>${n + 1}. ${esc(i.nome)}</b> · ${esc(i.ig)} · ${esc(i.time)}<br><small>${esc(i.conq)} · ${esc(i.camp)}${i.menor || (i.nasc && idade(i.nasc) < 18) ? ' · <b>MENOR</b>' : ''}</small><br><small>Indicado por ${esc(i.respNome)} (${esc(i.respFunc)}) · ${esc(i.email)}</small>${i.provaLink && /^https:\/\//.test(i.provaLink) ? `<br><small><a href="${esc(i.provaLink)}" target="_blank" rel="noopener">link da prova</a></small>` : ''}
     <br><span class="badge">${esc(i.status)}${i.motivo ? ': ' + esc(i.motivo) : ''}</span></div>
     <div class="ctas" style="margin:0;justify-content:flex-start"><button class="btn sec" data-ver="${esc(i.id)}">Ver fotos</button>${i.status !== 'aprovado' ? `<button class="btn pri" data-ap="${esc(i.id)}" ${A.pos !== 'tecnico' && ap >= 20 ? 'disabled' : ''}>Aprovar</button>` : ''}${i.status !== 'recusado' ? `<button class="btn sec" data-rc="${esc(i.id)}">Recusar</button>` : ''}</div></div></div>`).join('') : '<p class="hint">Nenhuma inscrição nesta posição.</p>');
   $('recarr').onclick = () => { A.lista = null; drawAdmin(); };
