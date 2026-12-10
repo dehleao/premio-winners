@@ -259,6 +259,9 @@ function drawTimes() {
   $('timesSec').hidden = !L.length;
   const ini = n => n.replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(w => w.length > 2 || /\d/.test(w)).slice(0, 2).map(w => w[0]).join('').toUpperCase() || n.slice(0, 2).toUpperCase();
   $('timesN').textContent = L.length ? `${L.length} time${L.length > 1 ? 's' : ''} com atletas confirmados.` : '';
+  const logoEl = (t, rep) => { const ig = t.ig.replace(/^@/, ''); const tag = ig ? 'a' : 'div'; return `<${tag} class="tlogo${rep ? ' rep' : ''}"${ig ? ` href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener"` : ''}${rep ? ' tabindex="-1"' : ''}>${t.logo ? `<img class="tav" src="${t.logo}" alt="${rep ? '' : 'Logo ' + esc(t.nome)}" loading="lazy">` : `<span class="tav">${esc(ini(t.nome))}</span>`}<b>${esc(t.nome)}</b></${tag}>`; };
+  const half = []; if (L.length) while (half.length < Math.max(10, L.length)) half.push(...L);
+  $('timesMq').innerHTML = L.length ? `<div class="mtrack" style="animation-duration:${Math.max(20, half.length * 3)}s">${half.map((t, i) => logoEl(t, i >= L.length)).join('')}<div aria-hidden="true" style="display:contents">${half.map(t => logoEl(t, true)).join('')}</div></div>` : '';
   $('timesGrid').innerHTML = L.map(t => { const ig = t.ig.replace(/^@/, ''); const tag = ig ? 'a' : 'div'; return `<${tag} class="tcard"${ig ? ` href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener"` : ''}>${t.logo ? `<img class="tav" src="${t.logo}" alt="Logo ${esc(t.nome)}" loading="lazy">` : `<span class="tav">${esc(ini(t.nome))}</span>`}<span class="tinfo"><b>${esc(t.nome)}</b>${ig ? `<small>@${esc(ig)}</small>` : ''}<small class="tpos">${t.pos.length} atleta${t.pos.length > 1 ? 's' : ''} · ${POS.filter(p => t.pos.includes(p.id)).map(p => p.n).join(', ')}</small></span></${tag}>`; }).join('');
 }
 function drawStatus() {
