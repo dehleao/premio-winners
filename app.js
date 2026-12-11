@@ -447,7 +447,7 @@ function editarIndicacao(i) {
       if (f.foto.files[0]) n.foto = await compress(f.foto.files[0], 1440, .86, 390000);
       await API.editarInsc(i.id, n); Object.assign(i, n, { status: 'pendente', motivo: '', editado: true });
       d.close(); drawI(); aviso('Edição enviada ✅', `As alterações de <b>${esc(n.nome)}</b> voltaram pra aprovação da organização. A liberação sai em até 24 horas.`);
-    } catch (err) { console.error(err); $('edMsg').textContent = 'Não deu pra salvar. As inscrições podem ter sido encerradas. Dúvidas: botão Fale conosco.'; $('edOk').disabled = false; }
+    } catch (err) { console.error(err); $('edMsg').textContent = (String(err && (err.code || err.message)).includes('permission') ? 'Não deu pra salvar: o sistema recusou a alteração.' : 'Não deu pra salvar: falha de conexão. Tente de novo.') + ' Se continuar, mande um print desta tela no Fale conosco. (código: ' + (err && (err.code || err.message) || 'erro') + ')'; $('edOk').disabled = false; }
   };
 }
 function aviso(tit, txt) { const d = $('dlg'); d.innerHTML = `<div class="mb"><h3 style="margin:0 0 8px">${tit}</h3><p>${txt}</p><button class="btn pri" id="dClose">Entendi</button></div>`; d.showModal(); $('dClose').onclick = () => d.close(); }
