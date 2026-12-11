@@ -315,7 +315,7 @@ function drawTimes() {
   $('timesGrid').innerHTML = L.map(t => { const ig = t.ig.replace(/^@/, ''); const tag = ig ? 'a' : 'div'; return `<${tag} class="tcard"${ig ? ` href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener"` : ''}>${t.logo ? `<img class="tav" src="${t.logo}" alt="Logo ${esc(t.nome)}" loading="lazy">` : `<span class="tav">${esc(ini(t.nome))}</span>`}<span class="tinfo"><b>${esc(t.nome)}</b>${ig ? `<small>@${esc(ig)}</small>` : ''}<small class="tpos">${t.pos.length ? `${t.pos.length} atleta${t.pos.length > 1 ? 's' : ''} · ${POS.filter(p => t.pos.includes(p.id)).map(p => p.l).join(', ')}` : 'Time confirmado · atletas em breve'}</small></span></${tag}>`; }).join('');
 }
 function drawStatus() {
-  $('statusTxt').innerHTML = '<b></b>' + (S.cfg.inscricoes ? 'Inscrições abertas · gratuitas' : S.grupos.some(g => g.aberto && g.fase === 'final') ? 'Final aberta · vote aqui e no Instagram' : 'Inscrições em breve · voto 100% popular');
+  $('statusTxt').innerHTML = '<b></b>' + (S.cfg.inscricoes ? 'Inscrições abertas · grátis · todos os times do Brasil' : S.grupos.some(g => g.aberto && g.fase === 'final') ? 'Final aberta · vote aqui e no Instagram' : 'Inscrições em breve · voto 100% popular');
 }
 
 /* ---------- inscrição ---------- */
