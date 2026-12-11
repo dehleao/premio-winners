@@ -392,7 +392,7 @@ async function abrirArte(kind, d) {
   const gerar = async () => {
     $('arteBaixar').disabled = $('arteShare').disabled = true; $('arteImg').hidden = true; $('arteMsg').hidden = false; $('arteMsg').textContent = 'Gerando a arte...';
     try {
-      const { desenharVariacao } = await import('./arte.js?v=1');
+      const { desenharVariacao } = await import('./arte.js?v=2');
       const cv = await desenharVariacao('editorial', kind, d, fmt);
       blob = await new Promise(ok => cv.toBlob(ok, 'image/png'));
       if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob);
