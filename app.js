@@ -183,7 +183,7 @@ function route() {
   }
   vAtual = v;
   document.querySelectorAll('#nav a,#menu a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
-  if (v === 'inscricao' && API) drawI();
+  if (v === 'inscricao' && API) { if (mudou && S.insc) S.insc = null; drawI(); }
   const cur = $('nav').querySelector('a.on'); if (cur) cur.scrollIntoView({ block: 'nearest', inline: 'center', behavior: mudou && !calmo.matches ? 'smooth' : 'auto' });
   moveInd(!!mudou);
   if (v === 'admin') { A.lista = null; A.times = null; drawAdmin(); }
@@ -298,7 +298,7 @@ function drawStatus() {
 }
 
 /* ---------- inscrição ---------- */
-async function compress(file, max, q) {
+async function compress(file, max, q, lim = 280000) {
   const url = typeof file === 'string' ? file : URL.createObjectURL(file);
   try {
     const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
@@ -308,13 +308,23 @@ async function compress(file, max, q) {
       c.width = Math.round(w * s); c.height = Math.round(h * s);
       const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
       out = c.toDataURL('image/jpeg', q);
-      if (out.length < 280000) break; max *= .8; q -= .08;
+      if (out.length < lim) break; max *= .8; q -= .08;
     }
     return out;
   } finally { if (typeof file !== 'string') URL.revokeObjectURL(url); }
 }
 const idade = v => { const d = new Date(v + 'T12:00'), n = new Date(); let a = n.getFullYear() - d.getFullYear(); if (n < new Date(n.getFullYear(), d.getMonth(), d.getDate())) a--; return a; };
 const FUNC = ['Dono do time', 'ADM do time', 'Técnico', 'Capitão'];
+// avisa quando a foto é pequena (fica sem nitidez na arte pra postar)
+function checarFoto(inp, hint) {
+  const base = hint.textContent;
+  inp.addEventListener('change', () => {
+    hint.textContent = base; hint.style.color = '';
+    const f = inp.files[0]; if (!f) return; const u = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { if (Math.min(im.naturalWidth, im.naturalHeight) < 900) { hint.textContent = 'Essa foto é pequena e pode ficar sem nitidez na arte do atleta. Se tiver, envie a foto original, em tamanho maior (não use print).'; hint.style.color = '#b26a00'; } URL.revokeObjectURL(u); };
+    im.src = u;
+  });
+}
 async function drawI() {
   $('inscLogin').innerHTML = loginHTML('Use a conta do responsável pelo time'); bindLogin($('inscLogin'));
   const f = $('fInsc'), ft = $('fTime'), st = $('inscStatus');
@@ -328,8 +338,10 @@ async function drawI() {
   if (S.insc === null && T.status === 'aprovado') { try { S.insc = await API.minhasInscricoes(S.user.uid); } catch (e) { S.insc = []; } }
   const L = { pendente: 'em análise (até 24h)', aprovado: 'aprovada', recusado: 'não aprovada' };
   const usadas = (S.insc || []).filter(i => i.status !== 'recusado');
-  st.innerHTML = `<div class="card" style="margin-top:12px"><b>${esc(T.nome)}</b> · ${esc(T.ig)}<p>${TL[T.status] || ''}${T.motivo ? ' Motivo: ' + esc(T.motivo) : ''}</p>${T.status === 'aprovado' ? `<div class="posok">${POS.map(p => { const i = usadas.find(x => x.pos === p.id); return `<div class="${i ? 'on' : ''}"><small>${p.l}</small><b>${i ? esc(i.nome) + ' · ' + L[i.status] : 'vaga livre'}</b>${i ? (i.fotoTrocada ? '<span class="hint" style="display:block;margin-top:4px">Foto já trocada</span>' : `<label class="tfoto">Trocar foto (1 vez)<input type="file" accept="image/*" hidden data-tf="${esc(i.id)}"></label>`) : ''}</div>`; }).join('')}</div>` : ''}<p class="hint">Responsável: ${esc(T.respNome)} (${esc(T.respFunc)}). Dúvidas: botão Fale conosco.</p></div>`;
+  st.innerHTML = `<div class="card" style="margin-top:12px"><b>${esc(T.nome)}</b> · ${esc(T.ig)}<p>${TL[T.status] || ''}${T.motivo ? ' Motivo: ' + esc(T.motivo) : ''}</p>${T.status === 'aprovado' ? '<button class="btn pri arte-btn" data-arte-t="1">Baixar arte do time pra postar</button>' : ''}${T.status === 'aprovado' ? `<div class="posok">${POS.map(p => { const i = usadas.find(x => x.pos === p.id); return `<div class="${i ? 'on' : ''}"><small>${p.l}</small><b>${i ? esc(i.nome) + ' · ' + L[i.status] : 'vaga livre'}</b>${i ? (i.fotoTrocada ? '<span class="hint" style="display:block;margin-top:4px">Foto já trocada</span>' : `<label class="tfoto">Trocar foto (1 vez)<input type="file" accept="image/*" hidden data-tf="${esc(i.id)}"></label>`) : ''}${i && i.status === 'aprovado' ? `<button class="tfoto tarte" data-arte-i="${esc(i.id)}">Baixar arte pra postar</button>` : ''}</div>`; }).join('')}</div>` : ''}<p class="hint">Responsável: ${esc(T.respNome)} (${esc(T.respFunc)}). Dúvidas: botão Fale conosco.</p></div>`;
   if (T.status !== 'recusado') logoBox(st, T);
+  st.querySelectorAll('[data-arte-t]').forEach(b => b.onclick = () => abrirArte('time', dadosArteTime(T)));
+  st.querySelectorAll('[data-arte-i]').forEach(b => b.onclick = () => { const i = (S.insc || []).find(x => x.id === b.dataset.arteI); if (i) abrirArte('atleta', dadosArteAtleta(i, T)); });
   st.querySelectorAll('[data-tf]').forEach(inp => inp.onchange = () => {
     const i = usadas.find(x => x.id === inp.dataset.tf), file = inp.files[0]; if (!i || !file) return;
     const d = $('dlg'), url = URL.createObjectURL(file);
@@ -339,7 +351,7 @@ async function drawI() {
     $('tfOk').onclick = async () => {
       $('tfOk').disabled = true; $('tfMsg').textContent = 'Enviando...';
       try {
-        const foto = await compress(file, 900, .82), site = i.status === 'aprovado' ? await compress(foto, 380, .78) : '';
+        const foto = await compress(file, 1440, .86, 390000), site = i.status === 'aprovado' ? await compress(foto, 380, .78) : '';
         await API.trocarFoto(i.id, foto, site); i.foto = foto; i.fotoTrocada = true;
         if (site) { try { S.atletas = await API.atletas(); drawA(); } catch (e) { } }
         d.close(); drawI(); aviso('Foto trocada ✅', i.status === 'aprovado' ? 'A foto nova já aparece no site.' : 'A foto nova vai junto com a indicação pra aprovação.');
@@ -367,6 +379,33 @@ function logoBox(st, T) {
     } catch (err) { console.error(err); m.textContent = 'Não deu pra salvar a logo agora. Mande a logo pelo botão Fale conosco que a gente coloca.'; }
   };
 }
+/* ---------- arte pra postar (gerada no navegador) ---------- */
+const dadosArteTime = t => ({ nome: t.nome, ig: t.ig || '', logo: img(t.logo) });
+const dadosArteAtleta = (i, t = {}) => { const p = POS.find(x => x.id === i.pos) || {}; return { nome: i.nome, ig: i.ig || '', cat: p.cat || 'm', posNome: p.n || '', time: i.time || t.nome || '', timeLogo: img(t.logo) || img(i.timeLogo), foto: img(i.foto) }; };
+const arqNome = s => semAcento(s).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'arte';
+async function abrirArte(kind, d) {
+  const dl = $('dlg'); let fmt = 'story', blob = null, url = '';
+  dl.innerHTML = `<div class="mb arte-mb"><h3 style="margin:0 0 4px">Arte pra postar</h3><p class="hint" style="margin:0 0 10px">Poste no story ou no feed e marque o <b>@winnersvolei</b>.</p><div class="seg"><button class="on" data-fmt="story">Story</button><button data-fmt="feed">Feed</button></div><div class="arte-prev"><span class="hint" id="arteMsg">Gerando a arte...</span><img id="arteImg" alt="Prévia da arte" hidden></div><div class="ctas" style="margin:12px 0 0"><button class="btn pri" id="arteBaixar" disabled>Baixar</button><button class="btn sec" id="arteShare" disabled hidden>Compartilhar</button><button class="btn sec" id="dClose">Fechar</button></div></div>`;
+  dl.showModal(); dl.onclose = () => { if (url) URL.revokeObjectURL(url); };
+  $('dClose').onclick = () => dl.close();
+  const nomeArq = () => `premio-winners-${arqNome(d.nome)}-${fmt}.png`;
+  const gerar = async () => {
+    $('arteBaixar').disabled = $('arteShare').disabled = true; $('arteImg').hidden = true; $('arteMsg').hidden = false; $('arteMsg').textContent = 'Gerando a arte...';
+    try {
+      const { desenharVariacao } = await import('./arte.js?v=1');
+      const cv = await desenharVariacao('editorial', kind, d, fmt);
+      blob = await new Promise(ok => cv.toBlob(ok, 'image/png'));
+      if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(blob);
+      $('arteImg').src = url; $('arteImg').hidden = false; $('arteMsg').hidden = true; $('arteBaixar').disabled = false;
+      const f = new File([blob], nomeArq(), { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { $('arteShare').hidden = false; $('arteShare').disabled = false; }
+    } catch (e) { $('arteMsg').textContent = 'Não deu pra gerar a arte. Tente de novo ou fale com a organização.'; }
+  };
+  dl.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => { if (b.dataset.fmt === fmt) return; fmt = b.dataset.fmt; dl.querySelectorAll('[data-fmt]').forEach(x => x.classList.toggle('on', x === b)); gerar(); });
+  $('arteBaixar').onclick = () => { const a = document.createElement('a'); a.href = url; a.download = nomeArq(); document.body.appendChild(a); a.click(); a.remove(); };
+  $('arteShare').onclick = async () => { try { await navigator.share({ files: [new File([blob], nomeArq(), { type: 'image/png' })], text: 'Marque o @winnersvolei 🏆' }); } catch (e) { } };
+  gerar();
+}
 function aviso(tit, txt) { const d = $('dlg'); d.innerHTML = `<div class="mb"><h3 style="margin:0 0 8px">${tit}</h3><p>${txt}</p><button class="btn pri" id="dClose">Entendi</button></div>`; d.showModal(); $('dClose').onclick = () => d.close(); }
 const soDig = v => String(v || '').replace(/\D/g, '');
 function idAleatorio() { const b = crypto.getRandomValues(new Uint8Array(32)); return [...b].map(x => x.toString(16).padStart(2, '0')).join(''); }
@@ -376,6 +415,7 @@ const timeKey = v => semAcento(v).replace(/[^a-z0-9]+/g, ' ').trim().replace(/ /
 const timeSolto = v => semAcento(v).replace(/\b(volei|voleibol|volley|vb|time|equipe|clube|club|ec|fc|team)\b/g, '').replace(/[^a-z0-9]/g, '');
 function bindForm() {
   const f = $('fInsc');
+  checarFoto(f.foto, $('fotoHint'));
   $('selPos').innerHTML = '<option value="">Escolha</option>' + CATS.map(k => `<optgroup label="${k.n}">${POS.filter(p => p.cat === k.id).map(p => `<option value="${p.id}">${p.l}</option>`).join('')}</optgroup>`).join('');
   $('nasc').onchange = () => { const m = $('nasc').checked; $('autWrap').hidden = !m; $('aut').required = m; };
   f.onsubmit = async e => {
@@ -389,7 +429,7 @@ function bindForm() {
       const T = S.time; d.time = T.nome; d.timeKey = T.key; d.respNome = T.respNome; d.respFunc = T.respFunc; d.vaga = d.pos + '__' + S.user.uid;
       if (await API.vagaUsada(d.vaga)) { toast(msg, `O ${T.nome} já indicou um atleta em ${posN(d.pos)}. Cada time indica só 1 atleta por posição.`); btn.disabled = false; return; }
       const chave = idAleatorio();
-      d.foto = await compress(f.foto.files[0], 900, .82);
+      d.foto = await compress(f.foto.files[0], 1440, .86, 390000);
       d.aut = f.aut.files[0] ? await compress(f.aut.files[0], 1300, .75) : '';
       toast(msg, 'Enviando...');
       await API.inscrever(chave, d);
@@ -460,12 +500,12 @@ const catPos = id => { const p = POS.find(x => x.id === id) || {}; return p.cat 
 const nome1 = v => String(v || '').trim().split(' ')[0] || 'tudo bem';
 function msgTime(t) {
   return t.status === 'aprovado'
-    ? `🏆 Oi, ${nome1(t.respNome)}! O cadastro do *${t.nome}* no *Prêmio Winner's Melhores do Ano 2026* foi aprovado! ✅ Já dá pra indicar seus atletas em ${SITE}, na aba Inscrição. Boa sorte! 💚`
+    ? `🏆 Oi, ${nome1(t.respNome)}! O cadastro do *${t.nome}* no *Prêmio Winner's Melhores do Ano 2026* foi aprovado! ✅ Já dá pra indicar seus atletas em ${SITE}, na aba Inscrição. A arte do time pra postar também já está pronta lá: é só baixar e marcar o @winnersvolei. Boa sorte! 💚`
     : `🏆 Oi, ${nome1(t.respNome)}! O cadastro do *${t.nome}* no *Prêmio Winner's Melhores do Ano 2026* não foi aprovado${t.motivo ? `. Motivo: ${t.motivo}` : '.'} Se quiser corrigir alguma informação, é só responder aqui.`;
 }
 function msgInsc(i) {
   return i.status === 'aprovado'
-    ? `🏆 Oi, ${nome1(i.respNome)}! A indicação de *${i.nome}* (${catPos(i.pos)}) foi aprovada! ✅ Já aparece no site ${SITE}. Sigam o @winnersvolei pra acompanhar a votação! 💚`
+    ? `🏆 Oi, ${nome1(i.respNome)}! A indicação de *${i.nome}* (${catPos(i.pos)}) foi aprovada! ✅ Já aparece no site ${SITE}. A arte de indicação pra postar está pronta na aba Inscrição: é só baixar e marcar o @winnersvolei. Sigam o @winnersvolei pra acompanhar a votação! 💚`
     : `🏆 Oi, ${nome1(i.respNome)}! A indicação de *${i.nome}* (${catPos(i.pos)}) não foi aprovada${i.motivo ? `. Motivo: ${i.motivo}` : '.'} A vaga do time nessa posição foi liberada, e você pode indicar outro atleta no site.`;
 }
 const zapDe = i => i.respZap || ((A.times || []).find(t => t.id === i.uid) || {}).respZap || '';
@@ -474,8 +514,9 @@ function avisoZap(tit, txt, num, msg) { aviso(tit, txt + (zapNum(num) ? '' : '<b
 async function admTimes(el) {
   if (!A.times) { A.times = await API.times(); syncPub(A.times); }
   const T = A.times, n = s => T.filter(t => t.status === s).length;
-  el.innerHTML = `<p><b>${n('aprovado')} aprovados · ${n('pendente')} em análise · ${n('recusado')} recusados</b> <button class="btn sec" id="recT" style="min-height:36px;padding:0 14px">Recarregar</button></p>` + (T.length ? T.map((t, k) => `<div class="card" style="margin-top:10px">${img(t.logo) ? `<img src="${img(t.logo)}" alt="" style="width:64px;height:64px;object-fit:contain;border-radius:50%;background:#fff;float:right">` : ''}<b>${k + 1}. ${esc(t.nome)}</b> · ${esc(t.ig)}${t.camps ? `<br><small>Campeonatos: ${esc(t.camps)}</small>` : ''}<br><small>Responsável: ${esc(t.respNome)} (${esc(t.respFunc)}) · WhatsApp ${esc(t.respZap)} · ${esc(t.email)}</small>${T.some(o => o !== t && o.status !== 'recusado' && timeSolto(o.nome) && timeSolto(o.nome) === timeSolto(t.nome)) ? '<br><small style="color:#b3261e"><b>⚠ Nome parecido com outro time cadastrado.</b> Confira se não é o mesmo time.</small>' : ''}<br><span class="badge">${esc(t.status)}${t.motivo ? ': ' + esc(t.motivo) : ''}</span><div class="ctas" style="margin:8px 0 0;justify-content:flex-start">${t.status !== 'aprovado' ? `<button class="btn pri" data-tap="${esc(t.id)}">Aprovar time</button>` : ''}${t.status !== 'pendente' ? zapBtn(t.respZap, msgTime(t)) : ''}<label class="btn sec" style="cursor:pointer">${img(t.logo) ? 'Trocar logo' : 'Enviar logo'}<input type="file" accept="image/*" hidden data-tlogo="${esc(t.id)}"></label>${t.status !== 'recusado' ? `<button class="btn sec" data-trc="${esc(t.id)}">Recusar</button>` : ''}</div></div>`).join('') : '<p class="hint">Nenhum time cadastrado ainda.</p>');
+  el.innerHTML = `<p><b>${n('aprovado')} aprovados · ${n('pendente')} em análise · ${n('recusado')} recusados</b> <button class="btn sec" id="recT" style="min-height:36px;padding:0 14px">Recarregar</button></p>` + (T.length ? T.map((t, k) => `<div class="card" style="margin-top:10px">${img(t.logo) ? `<img src="${img(t.logo)}" alt="" style="width:64px;height:64px;object-fit:contain;border-radius:50%;background:#fff;float:right">` : ''}<b>${k + 1}. ${esc(t.nome)}</b> · ${esc(t.ig)}${t.camps ? `<br><small>Campeonatos: ${esc(t.camps)}</small>` : ''}<br><small>Responsável: ${esc(t.respNome)} (${esc(t.respFunc)}) · WhatsApp ${esc(t.respZap)} · ${esc(t.email)}</small>${T.some(o => o !== t && o.status !== 'recusado' && timeSolto(o.nome) && timeSolto(o.nome) === timeSolto(t.nome)) ? '<br><small style="color:#b3261e"><b>⚠ Nome parecido com outro time cadastrado.</b> Confira se não é o mesmo time.</small>' : ''}<br><span class="badge">${esc(t.status)}${t.motivo ? ': ' + esc(t.motivo) : ''}</span><div class="ctas" style="margin:8px 0 0;justify-content:flex-start">${t.status !== 'aprovado' ? `<button class="btn pri" data-tap="${esc(t.id)}">Aprovar time</button>` : ''}${t.status !== 'pendente' ? zapBtn(t.respZap, msgTime(t)) : ''}${t.status === 'aprovado' ? `<button class="btn sec" data-tarte="${esc(t.id)}">Arte</button>` : ''}<label class="btn sec" style="cursor:pointer">${img(t.logo) ? 'Trocar logo' : 'Enviar logo'}<input type="file" accept="image/*" hidden data-tlogo="${esc(t.id)}"></label>${t.status !== 'recusado' ? `<button class="btn sec" data-trc="${esc(t.id)}">Recusar</button>` : ''}</div></div>`).join('') : '<p class="hint">Nenhum time cadastrado ainda.</p>');
   $('recT').onclick = () => { A.times = null; drawAdmin(); };
+  el.querySelectorAll('[data-tarte]').forEach(b => b.onclick = () => { const t = T.find(x => x.id === b.dataset.tarte); if (t) abrirArte('time', dadosArteTime(t)); });
   el.querySelectorAll('[data-tap]').forEach(b => b.onclick = async () => { const t = T.find(x => x.id === b.dataset.tap); b.disabled = true; await API.setTime(t.id, { status: 'aprovado', motivo: '' }); t.status = 'aprovado'; t.motivo = ''; await publicar(t); drawAdmin(); avisoZap('Time aprovado ✅', `Avise o responsável (${esc(t.respNome)}) que já pode indicar os atletas.`, t.respZap, msgTime(t)); });
   el.querySelectorAll('[data-tlogo]').forEach(i => i.onchange = async () => { const t = T.find(x => x.id === i.dataset.tlogo), f = i.files[0]; if (!f) return; try { const d = await compress(f, 240, .85); await API.setTime(t.id, { logo: d }); t.logo = d; if (t.status === 'aprovado') await publicar(t); } catch (e) { alert('Não deu pra salvar a logo: ' + (e.message || e)); } drawAdmin(); });
   el.querySelectorAll('[data-trc]').forEach(b => b.onclick = () => {
@@ -498,9 +539,10 @@ async function admInsc(el, pend) {
     ${img(i.foto) ? `<img src="${img(i.foto)}" alt="" style="width:90px;height:110px;object-fit:cover;border-radius:10px">` : ''}
     <div style="flex:1 1 260px"><b>${n + 1}. ${esc(i.nome)}</b> · ${esc(i.ig)} · ${esc(i.time)}<br><small>${esc(i.conq)} · ${esc(i.camp)}${i.menor || (i.nasc && idade(i.nasc) < 18) ? ' · <b>MENOR</b>' : ''}</small><br><small>Indicado por ${esc(i.respNome)} (${esc(i.respFunc)}) · ${esc(i.email)}</small>${i.provaLink && /^https:\/\//.test(i.provaLink) ? `<br><small><a href="${esc(i.provaLink)}" target="_blank" rel="noopener">link da prova</a></small>` : ''}
     ${(() => { const ig = x => String(x.ig || '').toLowerCase().replace(/^@/, '').trim(), all = A.lista, me = all.indexOf(i), d = all.slice(0, me).find(j => j.status !== 'recusado' && ((ig(j) && ig(j) === ig(i)) || timeKey(j.nome) === timeKey(i.nome))); return d ? `<br><small style="color:#b3261e"><b>⚠ Possível atleta repetido:</b> já indicado antes como ${esc(d.nome)} (${esc(d.ig)}) · ${posN(d.pos)} · ${esc(d.time)}. Vale a indicação mais antiga.</small>` : ''; })()}<br><span class="badge">${esc(i.status)}${i.motivo ? ': ' + esc(i.motivo) : ''}</span></div>
-    <div class="ctas" style="margin:0;justify-content:flex-start"><button class="btn sec" data-ver="${esc(i.id)}">Ver fotos</button>${i.status !== 'pendente' ? zapBtn(zapDe(i), msgInsc(i)) : ''}${i.status !== 'aprovado' ? `<button class="btn pri" data-ap="${esc(i.id)}" ${cheio(i.pos) ? 'disabled title="Posição já tem 20 aprovados"' : ''}>Aprovar</button>` : ''}${i.status !== 'recusado' ? `<button class="btn sec" data-rc="${esc(i.id)}">Recusar</button>` : ''}</div></div></div>`).join('') : `<p class="hint">${pend ? 'Nenhuma indicação pendente. Tudo em dia!' : 'Nenhuma inscrição nesta posição.'}</p>`);
+    <div class="ctas" style="margin:0;justify-content:flex-start"><button class="btn sec" data-ver="${esc(i.id)}">Ver fotos</button>${i.status !== 'pendente' ? zapBtn(zapDe(i), msgInsc(i)) : ''}${i.status === 'aprovado' ? `<button class="btn sec" data-iarte="${esc(i.id)}">Arte</button>` : ''}${i.status !== 'aprovado' ? `<button class="btn pri" data-ap="${esc(i.id)}" ${cheio(i.pos) ? 'disabled title="Posição já tem 20 aprovados"' : ''}>Aprovar</button>` : ''}${i.status !== 'recusado' ? `<button class="btn sec" data-rc="${esc(i.id)}">Recusar</button>` : ''}</div></div></div>`).join('') : `<p class="hint">${pend ? 'Nenhuma indicação pendente. Tudo em dia!' : 'Nenhuma inscrição nesta posição.'}</p>`);
   $('recarr').onclick = () => { A.lista = null; A.times = null; drawAdmin(); };
   if ($('irTimes')) $('irTimes').onclick = () => { A.tab = 'times'; drawAdmin(); };
+  el.querySelectorAll('[data-iarte]').forEach(b => b.onclick = () => { const i = A.lista.find(x => x.id === b.dataset.iarte); if (i) abrirArte('atleta', dadosArteAtleta(i, (A.times || []).find(t => t.id === i.uid) || {})); });
   el.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { const i = A.lista.find(x => x.id === b.dataset.ver), d = $('dlg'); d.innerHTML = `<div class="mb">${['prova', 'aut', 'foto'].filter(k => img(i[k])).map(k => `<b>${{ prova: 'Comprovação', aut: 'Autorização do responsável', foto: 'Foto' }[k]}</b><img src="${img(i[k])}" alt="" style="width:100%;border-radius:10px">`).join('')}<button class="btn sec" id="dClose">Fechar</button></div>`; d.showModal(); $('dClose').onclick = () => d.close(); });
   el.querySelectorAll('[data-ap]').forEach(b => b.onclick = async () => {
     const i = A.lista.find(x => x.id === b.dataset.ap); b.disabled = true;
