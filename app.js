@@ -158,7 +158,26 @@ function drawNav() {
   const html = v.map(([k, t]) => `<a href="#${k}" data-v="${k}">${t}</a>`).join('');
   $('nav').innerHTML = html + '<i class="ind" id="navInd" aria-hidden="true"></i>'; $('menu').innerHTML = html;
   $('menu').querySelectorAll('a').forEach(a => a.onclick = () => toggleMenu(false));
+  drawConta();
   route();
+}
+// botão de conta no topo: "Entrar" leva ao login; logado mostra a inicial e leva ao Painel (organizador) ou à área do time
+function drawConta() {
+  const b = $('conta'); if (!b) return;
+  b.hidden = !API; if (!API) return;
+  if (!S.user) { b.className = 'conta'; b.innerHTML = 'Entrar'; b.onclick = () => abrirEntrar(); return; }
+  const adm = isAdmin(); b.className = 'conta in'; b.innerHTML = `<span class="av">${esc((S.user.email || '?')[0].toUpperCase())}</span>${adm ? 'Painel' : 'Meu time'}`;
+  b.onclick = () => { location.hash = adm ? '#admin' : '#inscricao'; };
+}
+function abrirEntrar() {
+  const d = $('dlg');
+  d.innerHTML = `<div class="mb" style="width:min(420px,92vw)"><h3 style="margin:0 0 8px">Entrar</h3><p class="hint" style="margin:0 0 12px">Use a sua conta Google.</p>
+    <button class="btn pri" id="eTime" style="width:100%;margin-bottom:8px">Sou responsável por um time</button>
+    <button class="btn sec" id="eAdm" style="width:100%;margin-bottom:8px">Sou da organização (Painel)</button>
+    <p class="hint" style="margin:6px 0 10px">Pra votar, não precisa entrar agora: o site pede o login na hora do voto.</p><p class="hint" id="eMsg"></p><button class="btn sec" id="dClose">Fechar</button></div>`;
+  d.showModal(); $('dClose').onclick = () => d.close();
+  const ir = dest => async () => { try { await API.login(); d.close(); location.hash = dest; } catch (e) { $('eMsg').textContent = 'Não deu pra entrar. Se você abriu pelo Instagram, abra o site no navegador (Chrome ou Safari).'; } };
+  $('eTime').onclick = ir('#inscricao'); $('eAdm').onclick = ir('#admin');
 }
 function toggleMenu(open) { $('menu').hidden = !open; $('burger').setAttribute('aria-expanded', String(open)); $('burger').setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu'); }
 let vAtual = null;
@@ -328,7 +347,7 @@ function checarFoto(inp, hint) {
   });
 }
 async function drawI() {
-  $('inscLogin').innerHTML = loginHTML('Use a conta do responsável pelo time'); bindLogin($('inscLogin'));
+  $('inscLogin').innerHTML = S.user ? loginHTML('Conta do responsável pelo time') : `<div><b>Área do time: entre aqui</b><div class="hint">O responsável pelo time entra com a conta Google pra cadastrar o time, indicar e editar os atletas e baixar as artes.</div></div><button class="btn pri" data-in>Entrar com Google</button>`; bindLogin($('inscLogin'));
   const f = $('fInsc'), ft = $('fTime'), st = $('inscStatus');
   f.hidden = ft.hidden = true;
   if (!S.cfg.inscricoes) { st.innerHTML = `<div class="card" style="margin-top:12px"><b>As inscrições estão fechadas.</b><p class="hint">A data de abertura sai em breve no site e no @winnersvolei.</p>${isAdmin() ? '<p class="hint"><b>Você é o organizador:</b> pra abrir, vá em <a href="#admin">Painel</a> › Configuração › Abrir inscrições.</p>' : ''}</div>`; return; }
@@ -490,7 +509,7 @@ function bindTime() {
 const A = { tab: 'pend', pos: 'ponteiro', lista: null, times: null };
 async function drawAdmin() {
   const el = $('admArea');
-  if (!isAdmin()) { el.innerHTML = `<div class="card login" id="admLogin"></div>`; $('admLogin').innerHTML = loginHTML('Esta conta não é administradora.'); bindLogin($('admLogin')); return; }
+  if (!isAdmin()) { el.innerHTML = `<div class="card login" id="admLogin"></div>`; $('admLogin').innerHTML = S.user ? loginHTML('Esta conta não é administradora. Saia e entre com a conta Google do organizador.') : `<div><b>Painel da organização</b><div class="hint">Entre com a conta Google do organizador. Dica: salve este endereço nos favoritos: ${SITE}/#admin</div></div><button class="btn pri" data-in>Entrar com Google</button>`; bindLogin($('admLogin')); return; }
   if (!A.lista) A.lista = await API.inscricoes().catch(() => null);
   if (!A.times) A.times = await API.times().catch(() => null);
   const nP = (A.lista || []).filter(i => i.status === 'pendente').length + (A.times || []).filter(t => t.status === 'pendente').length;
