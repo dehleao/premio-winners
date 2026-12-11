@@ -56,6 +56,7 @@ async function firebaseAPI(cfg) {
     setTime: (id, d) => updateDoc(doc(db, 'times', id), d),
     setLogo: (uid, logo) => updateDoc(doc(db, 'times', uid), { logo }),
     // troca única da foto: a indicação e, se já aprovada, o card público do atleta, juntos
+    editarInsc: (id, d) => updateDoc(doc(db, 'inscricoes', id), { ...d, status: 'pendente', motivo: '', editado: true, te: serverTimestamp() }),
     trocarFoto: (id, foto, fotoSite) => { const b = writeBatch(db); b.update(doc(db, 'inscricoes', id), { foto, fotoTrocada: true }); if (fotoSite) b.update(doc(db, 'atletas', id), { foto: fotoSite, fotoTrocada: true }); return b.commit(); },
     // vitrine pública dos times aprovados (só nome, @ e logo; dados do responsável ficam em times/)
     timesPub: async () => (await getDocs(query(collection(db, 'config'), where('tipo', '==', 'time')))).docs.map(d => d.data()),
@@ -117,6 +118,7 @@ function demoAPI() {
     times: () => delay(Object.entries(tms).map(([id, v]) => ({ id, ...v }))),
     setTime: async (id, d) => { Object.assign(tms[id], d); },
     setLogo: async (uid, logo) => { tms[uid].logo = logo; },
+    editarInsc: async (id, d) => { if (!cfg.inscricoes || insc[id].status === 'recusado') throw new Error('permission-denied'); Object.assign(insc[id], d, { status: 'pendente', motivo: '', editado: true }); },
     trocarFoto: async (id, foto, fotoSite) => { if (insc[id].fotoTrocada) throw new Error('permission-denied'); Object.assign(insc[id], { foto, fotoTrocada: true }); const x = atl.find(a => a.id === id); if (x && fotoSite) Object.assign(x, { foto: fotoSite, fotoTrocada: true }); },
     timesPub: () => delay(Object.values(pub)), pubTime: async (uid, d) => { pub[uid] = d; }, despubTime: async uid => { delete pub[uid]; },
     liberarNome: async () => { },
@@ -338,8 +340,9 @@ async function drawI() {
   if (S.insc === null && T.status === 'aprovado') { try { S.insc = await API.minhasInscricoes(S.user.uid); } catch (e) { S.insc = []; } }
   const L = { pendente: 'em análise (até 24h)', aprovado: 'aprovada', recusado: 'não aprovada' };
   const usadas = (S.insc || []).filter(i => i.status !== 'recusado');
-  st.innerHTML = `<div class="card" style="margin-top:12px"><b>${esc(T.nome)}</b> · ${esc(T.ig)}<p>${TL[T.status] || ''}${T.motivo ? ' Motivo: ' + esc(T.motivo) : ''}</p>${T.status === 'aprovado' ? '<button class="btn pri arte-btn" data-arte-t="1">Baixar arte do time pra postar</button>' : ''}${T.status === 'aprovado' ? `<div class="posok">${POS.map(p => { const i = usadas.find(x => x.pos === p.id); return `<div class="${i ? 'on' : ''}"><small>${p.l}</small><b>${i ? esc(i.nome) + ' · ' + L[i.status] : 'vaga livre'}</b>${i ? (i.fotoTrocada ? '<span class="hint" style="display:block;margin-top:4px">Foto já trocada</span>' : `<label class="tfoto">Trocar foto (1 vez)<input type="file" accept="image/*" hidden data-tf="${esc(i.id)}"></label>`) : ''}${i && i.status === 'aprovado' ? `<button class="tfoto tarte" data-arte-i="${esc(i.id)}">Baixar arte pra postar</button>` : ''}</div>`; }).join('')}</div>` : ''}<p class="hint">Responsável: ${esc(T.respNome)} (${esc(T.respFunc)}). Dúvidas: botão Fale conosco.</p></div>`;
+  st.innerHTML = `<div class="card" style="margin-top:12px"><b>${esc(T.nome)}</b> · ${esc(T.ig)}<p>${TL[T.status] || ''}${T.motivo ? ' Motivo: ' + esc(T.motivo) : ''}</p>${T.status === 'aprovado' ? '<button class="btn pri arte-btn" data-arte-t="1">Baixar arte do time pra postar</button>' : ''}${T.status === 'aprovado' ? `<div class="posok">${POS.map(p => { const i = usadas.find(x => x.pos === p.id); return `<div class="${i ? 'on' : ''}"><small>${p.l}</small><b>${i ? esc(i.nome) + ' · ' + L[i.status] : 'vaga livre'}</b>${i ? (S.cfg.inscricoes ? `<button class="tfoto tarte" data-ed="${esc(i.id)}">Editar indicação</button>` : '<span class="hint" style="display:block;margin-top:4px">Edição encerrada</span>') : ''}${i && i.status === 'aprovado' ? `<button class="tfoto tarte" data-arte-i="${esc(i.id)}">Baixar arte pra postar</button>` : ''}</div>`; }).join('')}</div>` : ''}<p class="hint">Responsável: ${esc(T.respNome)} (${esc(T.respFunc)}). Dúvidas: botão Fale conosco.</p></div>`;
   if (T.status !== 'recusado') logoBox(st, T);
+  st.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => { const i = (S.insc || []).find(x => x.id === b.dataset.ed); if (i) editarIndicacao(i); });
   st.querySelectorAll('[data-arte-t]').forEach(b => b.onclick = () => abrirArte('time', dadosArteTime(T)));
   st.querySelectorAll('[data-arte-i]').forEach(b => b.onclick = () => { const i = (S.insc || []).find(x => x.id === b.dataset.arteI); if (i) abrirArte('atleta', dadosArteAtleta(i, T)); });
   st.querySelectorAll('[data-tf]').forEach(inp => inp.onchange = () => {
@@ -405,6 +408,28 @@ async function abrirArte(kind, d) {
   $('arteBaixar').onclick = () => { const a = document.createElement('a'); a.href = url; a.download = nomeArq(); document.body.appendChild(a); a.click(); a.remove(); };
   $('arteShare').onclick = async () => { try { await navigator.share({ files: [new File([blob], nomeArq(), { type: 'image/png' })], text: 'Marque o @winnersvolei 🏆' }); } catch (e) { } };
   gerar();
+}
+// o responsável edita a indicação enquanto as inscrições estão abertas; a edição volta pra aprovação
+function editarIndicacao(i) {
+  const d = $('dlg'), CONQ = ['MVP', 'Destaque de partida', 'Seleção dos melhores', 'Técnico de time'];
+  d.innerHTML = `<form class="mb" id="fEd" style="width:min(440px,92vw);max-height:86vh;overflow:auto"><h3 style="margin:0 0 4px">Editar indicação</h3><p class="hint" style="margin:0 0 10px">${esc(posN(i.pos))}. Ao salvar, a indicação <b>volta pra aprovação</b> da organização (até 24 horas)${i.status === 'aprovado' ? ' e o site continua mostrando a versão aprovada até lá' : ''}.</p>
+    <label>Nome do atleta<input required name="nome" maxlength="60" value="${esc(i.nome)}"></label>
+    <label>@ do Instagram<input required name="ig" maxlength="40" value="${esc(i.ig)}"></label>
+    <label>O que conquistou<select required name="conq">${CONQ.map(c => `<option${c === i.conq ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
+    <label>Em qual campeonato de 2026<input required name="camp" maxlength="80" value="${esc(i.camp)}"></label>
+    <label>Foto do atleta${img(i.foto) ? `<img src="${img(i.foto)}" alt="" style="display:block;width:96px;height:120px;object-fit:cover;border-radius:10px;margin:6px 0">` : ''}<input type="file" accept="image/*" name="foto"><span class="hint" id="edFotoHint">Só envie se quiser trocar a foto.</span></label>
+    <p class="hint" id="edMsg"></p><div class="ctas" style="margin:8px 0 0"><button class="btn pri" id="edOk">Salvar e enviar pra aprovação</button><button type="button" class="btn sec" id="dClose">Cancelar</button></div></form>`;
+  d.showModal(); $('dClose').onclick = () => d.close();
+  const f = $('fEd'); checarFoto(f.foto, $('edFotoHint'));
+  f.onsubmit = async e => {
+    e.preventDefault(); $('edOk').disabled = true; $('edMsg').textContent = 'Enviando...';
+    try {
+      const n = {}; ['nome', 'ig', 'conq', 'camp'].forEach(k => n[k] = f[k].value.trim());
+      if (f.foto.files[0]) n.foto = await compress(f.foto.files[0], 1440, .86, 390000);
+      await API.editarInsc(i.id, n); Object.assign(i, n, { status: 'pendente', motivo: '', editado: true });
+      d.close(); drawI(); aviso('Edição enviada ✅', `As alterações de <b>${esc(n.nome)}</b> voltaram pra aprovação da organização. A liberação sai em até 24 horas.`);
+    } catch (err) { console.error(err); $('edMsg').textContent = 'Não deu pra salvar. As inscrições podem ter sido encerradas. Dúvidas: botão Fale conosco.'; $('edOk').disabled = false; }
+  };
 }
 function aviso(tit, txt) { const d = $('dlg'); d.innerHTML = `<div class="mb"><h3 style="margin:0 0 8px">${tit}</h3><p>${txt}</p><button class="btn pri" id="dClose">Entendi</button></div>`; d.showModal(); $('dClose').onclick = () => d.close(); }
 const soDig = v => String(v || '').replace(/\D/g, '');
@@ -538,7 +563,7 @@ async function admInsc(el, pend) {
     + (L.length ? L.map((i, n) => `<div class="card" style="margin-top:10px">${pend ? `<div style="margin-bottom:10px"><span class="badge" style="background:var(--g);color:#fff">${esc(catDe(i.pos))}</span> <small>${apDe(i.pos)}${i.pos === 'tecnico' ? '' : '/20'} aprovados nesta posição</small></div>` : ''}<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
     ${img(i.foto) ? `<img src="${img(i.foto)}" alt="" style="width:90px;height:110px;object-fit:cover;border-radius:10px">` : ''}
     <div style="flex:1 1 260px"><b>${n + 1}. ${esc(i.nome)}</b> · ${esc(i.ig)} · ${esc(i.time)}<br><small>${esc(i.conq)} · ${esc(i.camp)}${i.menor || (i.nasc && idade(i.nasc) < 18) ? ' · <b>MENOR</b>' : ''}</small><br><small>Indicado por ${esc(i.respNome)} (${esc(i.respFunc)}) · ${esc(i.email)}</small>${i.provaLink && /^https:\/\//.test(i.provaLink) ? `<br><small><a href="${esc(i.provaLink)}" target="_blank" rel="noopener">link da prova</a></small>` : ''}
-    ${(() => { const ig = x => String(x.ig || '').toLowerCase().replace(/^@/, '').trim(), all = A.lista, me = all.indexOf(i), d = all.slice(0, me).find(j => j.status !== 'recusado' && ((ig(j) && ig(j) === ig(i)) || timeKey(j.nome) === timeKey(i.nome))); return d ? `<br><small style="color:#b3261e"><b>⚠ Possível atleta repetido:</b> já indicado antes como ${esc(d.nome)} (${esc(d.ig)}) · ${posN(d.pos)} · ${esc(d.time)}. Vale a indicação mais antiga.</small>` : ''; })()}<br><span class="badge">${esc(i.status)}${i.motivo ? ': ' + esc(i.motivo) : ''}</span></div>
+    ${(() => { const ig = x => String(x.ig || '').toLowerCase().replace(/^@/, '').trim(), all = A.lista, me = all.indexOf(i), d = all.slice(0, me).find(j => j.status !== 'recusado' && ((ig(j) && ig(j) === ig(i)) || timeKey(j.nome) === timeKey(i.nome))); return d ? `<br><small style="color:#b3261e"><b>⚠ Possível atleta repetido:</b> já indicado antes como ${esc(d.nome)} (${esc(d.ig)}) · ${posN(d.pos)} · ${esc(d.time)}. Vale a indicação mais antiga.</small>` : ''; })()}<br><span class="badge">${esc(i.status)}${i.motivo ? ': ' + esc(i.motivo) : ''}</span>${i.editado && i.status === 'pendente' ? ' <span class="badge" style="background:#fff4cc;color:#6b4e00">✏️ editada pelo responsável</span>' : ''}</div>
     <div class="ctas" style="margin:0;justify-content:flex-start"><button class="btn sec" data-ver="${esc(i.id)}">Ver fotos</button>${i.status !== 'pendente' ? zapBtn(zapDe(i), msgInsc(i)) : ''}${i.status === 'aprovado' ? `<button class="btn sec" data-iarte="${esc(i.id)}">Arte</button>` : ''}${i.status !== 'aprovado' ? `<button class="btn pri" data-ap="${esc(i.id)}" ${cheio(i.pos) ? 'disabled title="Posição já tem 20 aprovados"' : ''}>Aprovar</button>` : ''}${i.status !== 'recusado' ? `<button class="btn sec" data-rc="${esc(i.id)}">Recusar</button>` : ''}</div></div></div>`).join('') : `<p class="hint">${pend ? 'Nenhuma indicação pendente. Tudo em dia!' : 'Nenhuma inscrição nesta posição.'}</p>`);
   $('recarr').onclick = () => { A.lista = null; A.times = null; drawAdmin(); };
   if ($('irTimes')) $('irTimes').onclick = () => { A.tab = 'times'; drawAdmin(); };
@@ -554,7 +579,7 @@ async function admInsc(el, pend) {
     const i = A.lista.find(x => x.id === b.dataset.rc), d = $('dlg');
     d.innerHTML = `<div class="mb"><label>Motivo da recusa (o atleta vê)<input id="mot" maxlength="200"></label><button class="btn pri" id="okR">Recusar inscrição</button><button class="btn sec" id="dClose">Cancelar</button></div>`; d.showModal();
     $('dClose').onclick = () => d.close();
-    $('okR').onclick = async () => { const m = $('mot').value.trim(); await API.setStatus(i.id, 'recusado', m); if (i.vaga) await API.liberarVaga(i.vaga).catch(() => { }); if (i.status === 'aprovado') await API.apagarAtleta(i.id); i.status = 'recusado'; i.motivo = m; d.close(); S.atletas = await API.atletas(); drawA(); await drawAdmin(); avisoZap('Indicação recusada', 'Se quiser, avise o responsável do time com o motivo.', zapDe(i), msgInsc(i)); };
+    $('okR').onclick = async () => { const m = $('mot').value.trim(); await API.setStatus(i.id, 'recusado', m); if (i.vaga) await API.liberarVaga(i.vaga).catch(() => { }); await API.apagarAtleta(i.id).catch(() => { }); i.status = 'recusado'; i.motivo = m; d.close(); S.atletas = await API.atletas(); drawA(); await drawAdmin(); avisoZap('Indicação recusada', 'Se quiser, avise o responsável do time com o motivo.', zapDe(i), msgInsc(i)); };
   });
 }
 const nomeG = g => g.fase === 'quartas' ? 'Duelo ' + g.nome : g.fase === 'final' ? 'Final' : 'Grupo ' + g.nome;

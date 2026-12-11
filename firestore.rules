@@ -89,6 +89,16 @@ service cloud.firestore {
         && !exists(/databases/$(database)/documents/vagas/$(request.resource.data.vaga))
         && getAfter(/databases/$(database)/documents/vagas/$(request.resource.data.vaga)).data.uid == request.auth.uid;
       allow update, delete: if admin();
+      // edição pelo responsável enquanto as inscrições estão abertas: volta pra aprovação (status pendente)
+      allow update: if logado() && aberto() && resource.data.uid == request.auth.uid && resource.data.status != 'recusado'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'ig', 'conq', 'camp', 'foto', 'status', 'motivo', 'editado', 'te'])
+        && request.resource.data.status == 'pendente' && request.resource.data.motivo == '' && request.resource.data.editado == true
+        && request.resource.data.te == request.time
+        && request.resource.data.nome is string && request.resource.data.nome.size() > 0 && request.resource.data.nome.size() <= 60
+        && request.resource.data.ig is string && request.resource.data.ig.size() <= 40
+        && request.resource.data.conq is string && request.resource.data.conq.size() <= 40
+        && request.resource.data.camp is string && request.resource.data.camp.size() <= 80
+        && request.resource.data.foto is string && request.resource.data.foto.size() < 400000;
       // troca de foto pelo responsável: uma vez só por indicação, e não em indicação recusada
       allow update: if logado() && resource.data.uid == request.auth.uid && resource.data.status != 'recusado'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['foto', 'fotoTrocada'])
