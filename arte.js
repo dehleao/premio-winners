@@ -67,11 +67,30 @@ function pilula(c, t, cx, y, tam, escuro = true) {
 function brilhoAtras(c, cx, cy, r) { const g = c.createRadialGradient(cx, cy, 0, cx, cy, r); g.addColorStop(0, 'rgba(255,240,190,.28)'); g.addColorStop(1, 'rgba(255,230,150,0)'); c.fillStyle = g; c.fillRect(cx - r, cy - r, r * 2, r * 2); }
 function cobrir(c, im, x, y, w, h) { c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; const s = Math.max(w / im.width, h / im.height), sw = w / s, sh = h / s; c.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2 * .6, sw, sh, x, y, w, h); }
 function iniciais(n) { return String(n || '?').split(/\s+/).filter(w => w.length > 2 || /\d/.test(w)).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?'; }
+// descobre o fundo da logo pelos cantos: transparente (fundo branco), cor lisa (círculo dessa cor) ou foto (preenche o círculo)
+function corDeFundo(im) {
+  try {
+    const n = 64, t = document.createElement('canvas'); t.width = t.height = n; const x = t.getContext('2d', { willReadFrequently: true });
+    x.drawImage(im, 0, 0, n, n); const px = (a, b) => x.getImageData(a, b, 1, 1).data;
+    const cs = [px(1, 1), px(n - 2, 1), px(1, n - 2), px(n - 2, n - 2), px(n / 2, 1), px(n / 2, n - 2), px(1, n / 2), px(n - 2, n / 2)];
+    if (cs.some(p => p[3] < 200)) return { cor: '#fff' };
+    const m = [0, 1, 2].map(i => cs.reduce((s, p) => s + p[i], 0) / cs.length);
+    const dif = Math.max(...cs.map(p => Math.hypot(p[0] - m[0], p[1] - m[1], p[2] - m[2])));
+    if (dif < 40) return { cor: `rgb(${m.map(v => Math.round(v)).join(',')})` };
+    return { foto: true };
+  } catch (e) { return { cor: '#fff' }; }
+}
 function circuloLogo(c, im, nome, cx, cy, r) {
   brilhoAtras(c, cx, cy, r * 1.9);
   c.save(); c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 30; c.shadowOffsetY = 12; c.beginPath(); c.arc(cx, cy, r + 12, 0, 7); c.fillStyle = metal(c, cx - r, cy - r, cx + r, cy + r); c.fill(); c.restore(); c.beginPath(); c.arc(cx, cy, r + 13, 0, 7); c.strokeStyle = BORDA; c.lineWidth = 2; c.stroke();
-  c.save(); c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fillStyle = '#fff'; c.fill(); c.clip();
-  if (im) { const s = Math.min(r * 1.7 / im.width, r * 1.7 / im.height); c.drawImage(im, cx - im.width * s / 2, cy - im.height * s / 2, im.width * s, im.height * s); }
+  const fundoLogo = im ? corDeFundo(im) : null;
+  c.save(); c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fillStyle = (fundoLogo && fundoLogo.cor) || '#fff'; c.fill(); c.clip();
+  if (im && fundoLogo.foto) cobrir(c, im, cx - r, cy - r, r * 2, r * 2);
+  else if (im) {
+    // logo inteira dentro do círculo: cabe no quadrado inscrito, com margem
+    const lado = r * 2 * (fundoLogo.cor && fundoLogo.cor !== '#fff' ? .78 : .72), s = Math.min(lado / im.width, lado / im.height);
+    c.imageSmoothingQuality = 'high'; c.drawImage(im, cx - im.width * s / 2, cy - im.height * s / 2, im.width * s, im.height * s);
+  }
   else { c.fillStyle = '#6f8443'; c.fillRect(cx - r, cy - r, r * 2, r * 2); c.fillStyle = '#fff'; c.font = `${r * .7}px Anton`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(iniciais(nome), cx, cy); }
   c.restore();
 }
@@ -220,7 +239,7 @@ export async function desenharVariacao(estilo, kind, d, fmt = 'story') {
     y = textoEsq(c, kind === 'time' ? 'ESTAMOS NO PRÊMIO' : (fem ? 'INDICADA AO PRÊMIO' : 'INDICADO AO PRÊMIO'), 60, y, S ? 44 : 32, W * .6, '#fff', 900);
     y = textoEsq(c, 'WINNER\'S MELHORES DO ANO 2026', 60, y, S ? 44 : 32, W * .62, '#fff', 900);
     if (trofeu) { const th = S ? 520 : 360, tw = trofeu.width * th / trofeu.height, tx = W - tw - 30, ty = H - th - (S ? 150 : 70); brilhoAtras(c, tx + tw / 2, ty + th / 2, th * .9); c.save(); c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = 30; c.shadowOffsetY = 12; c.drawImage(trofeu, tx, ty, tw, th); c.restore(); }
-    if (kind === 'atleta' && img2) { const r = S ? 56 : 42, cx = W - 60 - r, cy = (S ? 60 : 40) + r; c.save(); c.beginPath(); c.arc(cx, cy, r + 5, 0, 7); c.fillStyle = metal(c, cx - r, cy - r, cx + r, cy + r); c.fill(); c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fillStyle = '#fff'; c.fill(); c.clip(); const s = Math.min(r * 1.7 / img2.width, r * 1.7 / img2.height); c.drawImage(img2, cx - img2.width * s / 2, cy - img2.height * s / 2, img2.width * s, img2.height * s); c.restore(); }
+    if (kind === 'atleta' && img2) { const r = S ? 56 : 42, cx = W - 60 - r, cy = (S ? 60 : 40) + r; c.save(); c.beginPath(); c.arc(cx, cy, r + 5, 0, 7); c.fillStyle = metal(c, cx - r, cy - r, cx + r, cy + r); c.fill(); const fl = corDeFundo(img2); c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fillStyle = fl.cor || '#fff'; c.fill(); c.clip(); if (fl.foto) { cobrir(c, img2, cx - r, cy - r, r * 2, r * 2); c.restore(); } else { const s = Math.min(r * 1.4 / img2.width, r * 1.4 / img2.height); c.drawImage(img2, cx - img2.width * s / 2, cy - img2.height * s / 2, img2.width * s, img2.height * s); c.restore(); } }
     c.font = `800 ${S ? 30 : 24}px Inter`; const pw = c.measureText('premio.winnersvolei.com.br').width + (S ? 72 : 58);
     pilula(c, 'premio.winnersvolei.com.br', 60 + pw / 2, H - (S ? 130 : 88), S ? 30 : 24);
     [[1010, S ? 300 : 230, 20], [80, H - (S ? 330 : 200), 14], [960, H - (S ? 760 : 520), 18], [600, H - (S ? 240 : 150), 12]].forEach(([x, yy, s]) => brilho(c, x, yy, s));
