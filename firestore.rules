@@ -44,6 +44,8 @@ service cloud.firestore {
     }
 
     function aberto() { return get(/databases/$(database)/documents/config/premio).data.inscricoes == true; }
+    // vagas independentes: a organização abre cada posição depois que ela completa 20 atletas dos times
+    function indepAberta(pos) { return pos in get(/databases/$(database)/documents/config/premio).data.get('indepAbertas', []); }
     function meuTime() { return get(/databases/$(database)/documents/times/$(request.auth.uid)).data; }
 
     // Time: 1 cadastro por conta Google (id = uid do responsável). O nome do time não se repete
@@ -78,8 +80,20 @@ service cloud.firestore {
     // Máximo 1 atleta por time em cada posição: a vaga {posição}__{uid do time} é criada junto e não pode já existir.
     match /inscricoes/{id} {
       allow get, list: if admin() || (logado() && resource.data.uid == request.auth.uid);
+      // atleta independente (time não inscrito no prêmio): ele mesmo pede, 1 pedido por conta Google, vaga indep__{uid}
+      allow create: if logado() && id.matches('^[0-9a-f]{64}$')
+        && request.resource.data.indep == true
+        && request.resource.data.pos != 'tecnico' && indepAberta(request.resource.data.pos)
+        && !exists(/databases/$(database)/documents/times/$(request.auth.uid))
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pendente'
+        && request.resource.data.t == request.time
+        && request.resource.data.vaga == 'indep__' + request.auth.uid
+        && !exists(/databases/$(database)/documents/vagas/$(request.resource.data.vaga))
+        && getAfter(/databases/$(database)/documents/vagas/$(request.resource.data.vaga)).data.uid == request.auth.uid;
       allow create: if logado() && aberto()
         && id.matches('^[0-9a-f]{64}$')
+        && request.resource.data.get('indep', false) == false
         && meuTime().status == 'aprovado'
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.time == meuTime().nome
@@ -90,7 +104,8 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/vagas/$(request.resource.data.vaga)).data.uid == request.auth.uid;
       allow update, delete: if admin();
       // edição pelo responsável enquanto as inscrições estão abertas: volta pra aprovação (status pendente)
-      allow update: if logado() && aberto() && resource.data.uid == request.auth.uid && resource.data.status != 'recusado'
+      allow update: if logado() && resource.data.uid == request.auth.uid && resource.data.status != 'recusado'
+        && (aberto() || (resource.data.get('indep', false) == true && indepAberta(resource.data.pos)))
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'ig', 'conq', 'camp', 'foto', 'status', 'motivo', 'editado', 'te'])
         && request.resource.data.status == 'pendente' && request.resource.data.motivo == '' && request.resource.data.editado == true
         && request.resource.data.te == request.time
@@ -108,6 +123,11 @@ service cloud.firestore {
     match /vagas/{vid} {
       allow get: if true;
       allow list: if admin();
+      allow create: if logado() && vid == 'indep__' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['pos', 'uid', 't'])
+        && request.resource.data.uid == request.auth.uid && request.resource.data.t == request.time
+        && request.resource.data.pos != 'tecnico' && indepAberta(request.resource.data.pos)
+        && !exists(/databases/$(database)/documents/times/$(request.auth.uid));
       allow create: if admin() || (logado() && aberto()
         && meuTime().status == 'aprovado'
         && request.resource.data.keys().hasOnly(['pos', 'uid', 't'])

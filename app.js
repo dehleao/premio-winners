@@ -234,7 +234,7 @@ function bindLogin(el) {
   if (i) i.onclick = async () => { try { await API.login(); } catch (e) { el.querySelector('.hint').textContent = 'Não deu pra entrar. Se você abriu pelo Instagram, abra o site no navegador (Chrome ou Safari).'; } };
   if (o) o.onclick = () => API.logout();
 }
-const sub = (a, g) => [a.time, g ? (g.fase === 'final' ? 'Finalista' : FASES[g.fase] + ' · ' + nomeG(g)) : ''].filter(Boolean).join(' · ');
+const sub = (a, g) => [a.time ? a.time + (a.indep ? ' (independente)' : '') : '', g ? (g.fase === 'final' ? 'Finalista' : FASES[g.fase] + ' · ' + nomeG(g)) : ''].filter(Boolean).join(' · ');
 const gOf = id => S.grupos.filter(g => g.atletas.includes(id)).sort(ordemG).pop();
 
 /* ---------- atletas ---------- */
@@ -298,7 +298,8 @@ function drawR() {
 function drawCont() {
   document.querySelectorAll('[data-pc]').forEach(el => {
     const id = el.dataset.pc, n = S.atletas.filter(x => x.pos === id).length;
-    el.innerHTML = id === 'tecnico' ? `${n} · sem limite` : `${Math.min(n, 20)}/20 atletas${n >= 20 ? ' · data de votação em breve' : ''}<span class="bar"><i style="width:${Math.min(n, 20) * 5}%"></i></span>`;
+    const nt = nTimes(id), ni = nIndep(id), ab = indepAbertas().includes(id);
+    el.innerHTML = id === 'tecnico' ? `${n} · sem limite` : `${Math.min(nt, 20)}/20 dos times${ab || ni ? ` · ${ni}/${VAGAS_INDEP} independentes` : ''}${nt >= 20 && (!ab || ni >= VAGAS_INDEP) ? ' · data de votação em breve' : ''}<span class="bar"><i style="width:${Math.min(nt, 20) * 5}%"></i></span>`;
   });
 }
 function drawTimes() {
@@ -346,15 +347,76 @@ function checarFoto(inp, hint) {
     im.src = u;
   });
 }
+/* ---------- vagas independentes ---------- */
+const VAGAS_INDEP = 4;
+const indepAbertas = () => (S.cfg.indepAbertas || []).filter(p => p !== 'tecnico' && POS.some(x => x.id === p));
+const nTimes = pos => S.atletas.filter(a => a.pos === pos && !a.indep).length, nIndep = pos => S.atletas.filter(a => a.pos === pos && a.indep).length;
+const ehWinners = v => /winner/.test(semAcento(v).replace(/[^a-z]/g, ''));
+function cardIndep(pos, logado) {
+  const lista = pos.map(p => `${esc(posN(p))} (${Math.max(0, VAGAS_INDEP - nIndep(p))} de ${VAGAS_INDEP} livres)`).join(', ');
+  return `<div class="card" style="margin-top:12px"><b>Atleta independente</b><p class="hint">Se o seu time não está inscrito no prêmio, você mesmo pode pedir uma vaga independente. Em cada posição, as ${VAGAS_INDEP} vagas independentes abrem depois que as 20 vagas dos times forem preenchidas, por ordem de chegada. Não vale para atletas do Winner's nem de times inscritos.</p>`
+    + (pos.length ? `<p><b>Abertas agora:</b> ${lista}.</p>${logado ? '<button class="btn sec" id="btnIndep">Pedir vaga independente</button>' : '<p class="hint">Entre com a sua conta Google (botão acima) pra pedir.</p>'}` : '<p class="hint"><b>Nenhuma posição aberta para independentes ainda.</b></p>') + '</div>';
+}
+function bindIndepBtn(st, pos) {
+  const b = st.querySelector('#btnIndep'); if (!b) return;
+  b.onclick = () => {
+    $('selPosI').innerHTML = '<option value="">Escolha</option>' + pos.map(p => `<option value="${p}"${nIndep(p) >= VAGAS_INDEP ? ' disabled' : ''}>${posN(p)}${nIndep(p) >= VAGAS_INDEP ? ' (vagas preenchidas)' : ''}</option>`).join('');
+    $('fTime').hidden = true; $('fIndep').hidden = false; $('fIndep').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+}
+function drawIndepStatus(st, mi, pos) {
+  const L = { pendente: 'em análise (até 24h)', aprovado: 'aprovado', recusado: 'não aprovado' };
+  const ativo = mi.find(i => i.status !== 'recusado');
+  st.innerHTML = mi.map(i => `<div class="card" style="margin-top:12px"><span class="badge">Vaga independente</span><p style="margin:8px 0 0"><b>${esc(i.nome)}</b> · ${esc(posN(i.pos))} · ${esc(i.time)}</p><p>Pedido ${L[i.status] || i.status}${i.motivo ? '. Motivo: ' + esc(i.motivo) : ''}.</p>`
+    + `<div class="ctas" style="margin:0;justify-content:flex-start">${i.status === 'aprovado' ? `<button class="btn pri" data-arte-i="${esc(i.id)}">Baixar arte pra postar</button>` : ''}${i.status !== 'recusado' && (S.cfg.inscricoes || pos.includes(i.pos)) ? `<button class="btn sec" data-ed="${esc(i.id)}">Editar pedido</button>` : ''}</div></div>`).join('')
+    + (ativo ? '' : cardIndep(pos, true));
+  st.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => { const i = mi.find(x => x.id === b.dataset.ed); if (i) editarIndicacao(i); });
+  st.querySelectorAll('[data-arte-i]').forEach(b => b.onclick = () => { const i = mi.find(x => x.id === b.dataset.arteI); if (i) abrirArte('atleta', dadosArteAtleta(i, { nome: i.time })); });
+  if (!ativo) bindIndepBtn(st, pos);
+}
+function bindIndep() {
+  const f = $('fIndep'); checarFoto(f.foto, $('fotoHintI'));
+  $('nascI').onchange = () => { const m = $('nascI').checked; $('autWrapI').hidden = !m; $('autI').required = m; };
+  f.onsubmit = async e => {
+    e.preventDefault(); const msg = $('fMsgI'), btn = $('fBtnI');
+    if (!S.user) { toast(msg, 'Entre com sua conta Google (botão acima) pra enviar.'); return; }
+    const d = {}; ['nome', 'ig', 'zap', 'time', 'pos', 'conq', 'camp'].forEach(k => d[k] = f[k].value.trim());
+    if (ehWinners(d.time)) { toast(msg, "Atletas do Winner's não podem pedir vaga independente: só entram indicados pelo próprio time."); return; }
+    const inscrito = S.timesPub.find(t => timeSolto(t.nome) && timeSolto(t.nome) === timeSolto(d.time));
+    if (inscrito) { toast(msg, `O ${inscrito.nome} está inscrito no prêmio. Peça ao responsável do seu time pra te indicar.`); return; }
+    if (nIndep(d.pos) >= VAGAS_INDEP) { toast(msg, `As vagas independentes de ${posN(d.pos)} já foram preenchidas.`); return; }
+    btn.disabled = true; toast(msg, 'Preparando as imagens...');
+    try {
+      Object.assign(d, { indep: true, menor: f.menor.checked, email: S.user.email, uid: S.user.uid, respNome: d.nome, respFunc: 'Atleta independente', respZap: d.zap, timeKey: timeKey(d.time), vaga: 'indep__' + S.user.uid, decl: 'Declaração de veracidade (independente) aceita em ' + new Date().toLocaleString('pt-BR') });
+      delete d.zap;
+      if (await API.vagaUsada(d.vaga)) { toast(msg, 'Esta conta já fez um pedido de vaga independente.'); btn.disabled = false; return; }
+      d.foto = await compress(f.foto.files[0], 1440, .86, 390000);
+      d.aut = f.aut.files[0] ? await compress(f.aut.files[0], 1300, .75) : '';
+      toast(msg, 'Enviando...'); const chave = idAleatorio();
+      await API.inscrever(chave, d);
+      S.insc = [...(S.insc || []), { ...d, id: chave, status: 'pendente' }]; f.reset(); $('autWrapI').hidden = true; f.hidden = true; toast(msg, ''); drawI();
+      aviso('Pedido enviado!', `O seu pedido de vaga independente em <b>${esc(posN(d.pos))}</b> passa agora pela aprovação da organização, em até 24 horas. Você acompanha aqui na aba Inscrição e recebe o aviso no WhatsApp.`);
+    } catch (err) { console.error(err); toast(msg, 'Não deu pra enviar. A vaga pode ter fechado ou esta conta já fez um pedido. Dúvidas: botão Fale conosco. (código: ' + (err && (err.code || err.message)) + ')'); }
+    btn.disabled = false;
+  };
+}
 async function drawI() {
   $('inscLogin').innerHTML = S.user ? loginHTML('Conta do responsável pelo time') : `<div><b>Área do time: entre aqui</b><div class="hint">O responsável pelo time entra com a conta Google pra cadastrar o time, indicar e editar os atletas e baixar as artes.</div></div><button class="btn pri" data-in>Entrar com Google</button>`; bindLogin($('inscLogin'));
   const f = $('fInsc'), ft = $('fTime'), st = $('inscStatus');
-  f.hidden = ft.hidden = true;
-  if (!S.cfg.inscricoes) { st.innerHTML = `<div class="card" style="margin-top:12px"><b>As inscrições estão fechadas.</b><p class="hint">A data de abertura sai em breve no site e no @winnersvolei.</p>${isAdmin() ? '<p class="hint"><b>Você é o organizador:</b> pra abrir, vá em <a href="#admin">Painel</a> › Configuração › Abrir inscrições.</p>' : ''}</div>`; return; }
-  if (!S.user) { st.innerHTML = `<div class="card" style="margin-top:12px"><b>Como funciona</b><ol class="steps"><li>O dono, ADM ou técnico do time entra com a conta Google e cadastra o time.</li><li>A organização confere e aprova o cadastro.</li><li>Com o time aprovado, o responsável indica os atletas: no máximo 1 por posição.</li></ol><p class="hint">Atleta não se inscreve sozinho: peça ao responsável do seu time.</p></div>`; return; }
+  f.hidden = ft.hidden = $('fIndep').hidden = true;
+  const fechado = !S.cfg.inscricoes, indepPos = indepAbertas();
+  const cardFechado = `<div class="card" style="margin-top:12px"><b>As inscrições dos times estão fechadas.</b><p class="hint">Acompanhe o prêmio no site e no @winnersvolei.</p>${isAdmin() ? '<p class="hint"><b>Você é o organizador:</b> pra abrir, vá em <a href="#admin">Painel</a> › Configuração › Abrir inscrições.</p>' : ''}</div>`;
+  if (fechado && !S.user) { st.innerHTML = cardFechado + cardIndep(indepPos, false); return; }
+  if (!S.user) { st.innerHTML = `<div class="card" style="margin-top:12px"><b>Como funciona</b><ol class="steps"><li>O dono, ADM ou técnico do time entra com a conta Google e cadastra o time.</li><li>A organização confere e aprova o cadastro.</li><li>Com o time aprovado, o responsável indica os atletas: no máximo 1 por posição.</li></ol><p class="hint">Atleta não se inscreve sozinho: peça ao responsável do seu time.</p></div>` + cardIndep(indepPos, false); return; }
   if (S.time === undefined || (S.time && S.time.status === 'pendente')) { try { S.time = await API.meuTime(S.user.uid); } catch (e) { S.time = S.time || null; } }
   const T = S.time;
-  if (!T) { st.innerHTML = `<div class="card" style="margin-top:12px"><b>Passo 1 de 2: cadastre o seu time</b><p class="hint">Cada time tem um único responsável, e cada conta Google cadastra um time só.</p><p class="hint"><b>Importante:</b> primeiro a organização precisa aprovar o cadastro do time, o que leva até 24 horas. Só depois da aprovação você consegue indicar os atletas aqui.</p></div>`; ft.hidden = false; return; }
+  if (!T) {
+    if (S.insc === null) { try { S.insc = await API.minhasInscricoes(S.user.uid); } catch (e) { S.insc = []; } }
+    const mi = (S.insc || []).filter(i => i.indep);
+    if (mi.length) { drawIndepStatus(st, mi, indepPos); return; }
+    if (fechado) { st.innerHTML = cardFechado + cardIndep(indepPos, true); bindIndepBtn(st, indepPos); return; }
+  }
+  if (!T) { st.innerHTML = `<div class="card" style="margin-top:12px"><b>Passo 1 de 2: cadastre o seu time</b><p class="hint">Cada time tem um único responsável, e cada conta Google cadastra um time só.</p><p class="hint"><b>Importante:</b> primeiro a organização precisa aprovar o cadastro do time, o que leva até 24 horas. Só depois da aprovação você consegue indicar os atletas aqui.</p></div>` + cardIndep(indepPos, true); ft.hidden = false; bindIndepBtn(st, indepPos); return; }
   const TL = { pendente: 'Cadastro recebido e em análise. A organização libera o time em até 24 horas. Assim que for aprovado, volte aqui pra indicar os atletas.', aprovado: 'Time aprovado. Indique abaixo os atletas, no máximo 1 por posição.', recusado: 'Cadastro não aprovado.' };
   if (S.insc === null && T.status === 'aprovado') { try { S.insc = await API.minhasInscricoes(S.user.uid); } catch (e) { S.insc = []; } }
   const L = { pendente: 'em análise (até 24h)', aprovado: 'aprovada', recusado: 'não aprovada' };
@@ -380,7 +442,7 @@ async function drawI() {
       } catch (e) { console.error(e); $('tfMsg').textContent = 'Não deu pra trocar a foto. Se ela já foi trocada uma vez, não dá pra trocar de novo. Dúvidas: botão Fale conosco.'; $('tfOk').disabled = false; }
     };
   });
-  if (T.status !== 'aprovado') return;
+  if (T.status !== 'aprovado' || fechado) return;
   [...$('selPos').options].forEach(o => { if (o.value) { o.disabled = usadas.some(i => i.pos === o.value); o.textContent = posN(o.value) + (o.disabled ? ' (já indicado)' : ''); } });
   f.hidden = usadas.length >= POS.length;
 }
@@ -459,6 +521,7 @@ const timeKey = v => semAcento(v).replace(/[^a-z0-9]+/g, ' ').trim().replace(/ /
 const timeSolto = v => semAcento(v).replace(/\b(volei|voleibol|volley|vb|time|equipe|clube|club|ec|fc|team)\b/g, '').replace(/[^a-z0-9]/g, '');
 function bindForm() {
   const f = $('fInsc');
+  bindIndep();
   checarFoto(f.foto, $('fotoHint'));
   $('selPos').innerHTML = '<option value="">Escolha</option>' + CATS.map(k => `<optgroup label="${k.n}">${POS.filter(p => p.cat === k.id).map(p => `<option value="${p.id}">${p.l}</option>`).join('')}</optgroup>`).join('');
   $('nasc').onchange = () => { const m = $('nasc').checked; $('autWrap').hidden = !m; $('aut').required = m; };
@@ -520,7 +583,9 @@ async function drawAdmin() {
   catch (e) { $('admBody').innerHTML = `<p class="hint">Erro: ${esc(e.message || e)}</p>`; }
 }
 async function admCfg(el) {
-  el.innerHTML = `<div class="card"><h3>Inscrições</h3><p>Agora estão <b>${S.cfg.inscricoes ? 'ABERTAS' : 'FECHADAS'}</b>.</p><button class="btn pri" id="tgI">${S.cfg.inscricoes ? 'Fechar inscrições' : 'Abrir inscrições'}</button></div>`;
+  el.innerHTML = `<div class="card"><h3>Inscrições</h3><p>Agora estão <b>${S.cfg.inscricoes ? 'ABERTAS' : 'FECHADAS'}</b>.</p><button class="btn pri" id="tgI">${S.cfg.inscricoes ? 'Fechar inscrições' : 'Abrir inscrições'}</button></div>
+    <div class="card" style="margin-top:12px"><h3>Vagas independentes</h3><p class="hint">${VAGAS_INDEP} por posição, para atletas de times não inscritos, que pedem a vaga eles mesmos. Abrem sozinhas quando a posição completa 20 aprovados dos times. Se as inscrições dos times fecharem antes disso, abra aqui pra preencher as vagas que sobraram.</p>${POS.filter(p => p.id !== 'tecnico').map(p => { const ab = indepAbertas().includes(p.id); return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)"><span><b>${esc(p.l)}</b><br><small>${nTimes(p.id)}/20 dos times · ${nIndep(p.id)}/${VAGAS_INDEP} independentes · ${ab ? 'ABERTAS' : 'fechadas'}</small></span><button class="btn ${ab ? 'sec' : 'pri'}" data-ind="${p.id}" style="min-height:36px;padding:0 14px">${ab ? 'Fechar' : 'Abrir'}</button></div>`; }).join('')}</div>`;
+  el.querySelectorAll('[data-ind]').forEach(b => b.onclick = async () => { const p = b.dataset.ind, cur = S.cfg.indepAbertas || [], l = cur.includes(p) ? cur.filter(x => x !== p) : [...cur, p]; b.disabled = true; await API.setConfig({ indepAbertas: l }); S.cfg.indepAbertas = l; drawAdmin(); drawI(); drawCont(); });
   $('tgI').onclick = async () => { await API.setConfig({ inscricoes: !S.cfg.inscricoes }); S.cfg.inscricoes = !S.cfg.inscricoes; drawAdmin(); drawI(); drawStatus(); };
 }
 async function publicar(t) {
@@ -548,6 +613,9 @@ function msgTime(t) {
     : `🏆 Oi, ${nome1(t.respNome)}! O cadastro do *${t.nome}* no *Prêmio Winner's Melhores do Ano 2026* não foi aprovado${t.motivo ? `. Motivo: ${t.motivo}` : '.'} Se quiser corrigir alguma informação, é só responder aqui.`;
 }
 function msgInsc(i) {
+  if (i.indep) return i.status === 'aprovado'
+    ? `🏆 Oi, ${nome1(i.nome)}! O seu pedido de vaga independente em *${catPos(i.pos)}* no *Prêmio Winner's Melhores do Ano 2026* foi aprovado! ✅ Você já aparece no site ${SITE}. A arte pra postar está pronta na aba Inscrição: é só baixar e marcar o @winnersvolei. 💚`
+    : `🏆 Oi, ${nome1(i.nome)}! O seu pedido de vaga independente em *${catPos(i.pos)}* não foi aprovado${i.motivo ? `. Motivo: ${i.motivo}` : '.'} Qualquer dúvida, é só responder aqui.`;
   return i.status === 'aprovado'
     ? `🏆 Oi, ${nome1(i.respNome)}! A indicação de *${i.nome}* (${catPos(i.pos)}) foi aprovada! ✅ Já aparece no site ${SITE}. A arte de indicação pra postar está pronta na aba Inscrição: é só baixar e marcar o @winnersvolei. Sigam o @winnersvolei pra acompanhar a votação! 💚`
     : `🏆 Oi, ${nome1(i.respNome)}! A indicação de *${i.nome}* (${catPos(i.pos)}) não foi aprovada${i.motivo ? `. Motivo: ${i.motivo}` : '.'} A vaga do time nessa posição foi liberada, e você pode indicar outro atleta no site.`;
@@ -573,26 +641,30 @@ async function admTimes(el) {
 const catDe = id => { const p = POS.find(x => x.id === id) || {}; return p.cat === 't' ? 'Técnico' : `${(CATS.find(c => c.id === p.cat) || {}).n || ''} · ${p.n || id}`; };
 async function admInsc(el, pend) {
   if (!A.lista) A.lista = await API.inscricoes();
-  const apDe = pos => A.lista.filter(i => i.pos === pos && i.status === 'aprovado').length, cheio = pos => pos !== 'tecnico' && apDe(pos) >= 20;
+  const apDe = pos => A.lista.filter(i => i.pos === pos && i.status === 'aprovado' && !i.indep).length, apInd = pos => A.lista.filter(i => i.pos === pos && i.status === 'aprovado' && i.indep).length;
+  const cheio = i => i.pos !== 'tecnico' && (i.indep ? apInd(i.pos) >= VAGAS_INDEP : apDe(i.pos) >= 20);
   const L = pend ? A.lista.filter(i => i.status === 'pendente') : A.lista.filter(i => i.pos === A.pos), ap = apDe(A.pos);
   const tp = pend ? (A.times || []).filter(t => t.status === 'pendente').length : 0;
   el.innerHTML = (pend
     ? `<p><b>${L.length} indicaç${L.length === 1 ? 'ão' : 'ões'} aguardando aprovação</b>, masculino, feminino e técnico juntos, da mais antiga pra mais nova. Ao aprovar ou recusar, ela sai daqui e vai pra aba Inscrições da posição. <button class="btn sec" id="recarr" style="min-height:36px;padding:0 14px">Recarregar</button></p>${tp ? `<div class="card" style="margin-top:10px"><b>${tp} time${tp > 1 ? 's' : ''} aguardando aprovação.</b> <button class="btn pri" id="irTimes" style="min-height:36px;padding:0 14px">Ver em Times</button></div>` : ''}`
     : `<p><b>${ap}${A.pos === 'tecnico' ? '' : '/20'} aprovados</b> em ${posN(A.pos)} · ${L.length} inscrições, na ordem de envio. <button class="btn sec" id="recarr" style="min-height:36px;padding:0 14px">Recarregar</button></p>`)
-    + (L.length ? L.map((i, n) => `<div class="card" style="margin-top:10px">${pend ? `<div style="margin-bottom:10px"><span class="badge" style="background:var(--g);color:#fff">${esc(catDe(i.pos))}</span> <small>${apDe(i.pos)}${i.pos === 'tecnico' ? '' : '/20'} aprovados nesta posição</small></div>` : ''}<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
+    + (L.length ? L.map((i, n) => `<div class="card" style="margin-top:10px">${pend ? `<div style="margin-bottom:10px"><span class="badge" style="background:var(--g);color:#fff">${esc(catDe(i.pos))}</span> <small>${i.indep ? `${apInd(i.pos)}/${VAGAS_INDEP} independentes aprovados nesta posição` : `${apDe(i.pos)}${i.pos === 'tecnico' ? '' : '/20'} aprovados nesta posição`}</small></div>` : ''}<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
     ${img(i.foto) ? `<img src="${img(i.foto)}" alt="" style="width:90px;height:110px;object-fit:cover;border-radius:10px">` : ''}
-    <div style="flex:1 1 260px"><b>${n + 1}. ${esc(i.nome)}</b> · ${esc(i.ig)} · ${esc(i.time)}<br><small>${esc(i.conq)} · ${esc(i.camp)}${i.menor || (i.nasc && idade(i.nasc) < 18) ? ' · <b>MENOR</b>' : ''}</small><br><small>Indicado por ${esc(i.respNome)} (${esc(i.respFunc)}) · ${esc(i.email)}</small>${i.provaLink && /^https:\/\//.test(i.provaLink) ? `<br><small><a href="${esc(i.provaLink)}" target="_blank" rel="noopener">link da prova</a></small>` : ''}
+    <div style="flex:1 1 260px"><b>${n + 1}. ${esc(i.nome)}</b> · ${esc(i.ig)} · ${esc(i.time)}${i.indep ? ' <span class="badge" style="background:#2b2206;color:#f3d37c">INDEPENDENTE</span>' : ''}<br>${i.indep ? (() => { const t = (A.times || []).find(t => t.status !== 'recusado' && timeSolto(t.nome) && timeSolto(t.nome) === timeSolto(i.time)); return ehWinners(i.time) ? '<small style="color:#b3261e"><b>⚠ Diz que joga no Winner\'s:</b> independente não pode ser do Winner\'s.</small><br>' : t ? `<small style="color:#b3261e"><b>⚠ O time ${esc(t.nome)} está cadastrado no prêmio:</b> confira antes de aprovar.</small><br>` : ''; })() : ''}<small>${esc(i.conq)} · ${esc(i.camp)}${i.menor || (i.nasc && idade(i.nasc) < 18) ? ' · <b>MENOR</b>' : ''}</small><br><small>${i.indep ? `Pedido do próprio atleta · WhatsApp ${esc(i.respZap || '')}` : `Indicado por ${esc(i.respNome)} (${esc(i.respFunc)})`} · ${esc(i.email)}</small>${i.provaLink && /^https:\/\//.test(i.provaLink) ? `<br><small><a href="${esc(i.provaLink)}" target="_blank" rel="noopener">link da prova</a></small>` : ''}
     ${(() => { const ig = x => String(x.ig || '').toLowerCase().replace(/^@/, '').trim(), all = A.lista, me = all.indexOf(i), d = all.slice(0, me).find(j => j.status !== 'recusado' && ((ig(j) && ig(j) === ig(i)) || timeKey(j.nome) === timeKey(i.nome))); return d ? `<br><small style="color:#b3261e"><b>⚠ Possível atleta repetido:</b> já indicado antes como ${esc(d.nome)} (${esc(d.ig)}) · ${posN(d.pos)} · ${esc(d.time)}. Vale a indicação mais antiga.</small>` : ''; })()}<br><span class="badge">${esc(i.status)}${i.motivo ? ': ' + esc(i.motivo) : ''}</span>${i.editado && i.status === 'pendente' ? ' <span class="badge" style="background:#fff4cc;color:#6b4e00">✏️ editada pelo responsável</span>' : ''}</div>
-    <div class="ctas" style="margin:0;justify-content:flex-start"><button class="btn sec" data-ver="${esc(i.id)}">Ver fotos</button>${i.status !== 'pendente' ? zapBtn(zapDe(i), msgInsc(i)) : ''}${i.status === 'aprovado' ? `<button class="btn sec" data-iarte="${esc(i.id)}">Arte</button>` : ''}${i.status !== 'aprovado' ? `<button class="btn pri" data-ap="${esc(i.id)}" ${cheio(i.pos) ? 'disabled title="Posição já tem 20 aprovados"' : ''}>Aprovar</button>` : ''}${i.status !== 'recusado' ? `<button class="btn sec" data-rc="${esc(i.id)}">Recusar</button>` : ''}</div></div></div>`).join('') : `<p class="hint">${pend ? 'Nenhuma indicação pendente. Tudo em dia!' : 'Nenhuma inscrição nesta posição.'}</p>`);
+    <div class="ctas" style="margin:0;justify-content:flex-start"><button class="btn sec" data-ver="${esc(i.id)}">Ver fotos</button>${i.status !== 'pendente' ? zapBtn(zapDe(i), msgInsc(i)) : ''}${i.status === 'aprovado' ? `<button class="btn sec" data-iarte="${esc(i.id)}">Arte</button>` : ''}${i.status !== 'aprovado' ? `<button class="btn pri" data-ap="${esc(i.id)}" ${cheio(i) ? `disabled title="${i.indep ? 'Vagas independentes preenchidas' : 'Posição já tem 20 aprovados'}"` : ''}>Aprovar</button>` : ''}${i.status !== 'recusado' ? `<button class="btn sec" data-rc="${esc(i.id)}">Recusar</button>` : ''}</div></div></div>`).join('') : `<p class="hint">${pend ? 'Nenhuma indicação pendente. Tudo em dia!' : 'Nenhuma inscrição nesta posição.'}</p>`);
   $('recarr').onclick = () => { A.lista = null; A.times = null; drawAdmin(); };
   if ($('irTimes')) $('irTimes').onclick = () => { A.tab = 'times'; drawAdmin(); };
   el.querySelectorAll('[data-iarte]').forEach(b => b.onclick = () => { const i = A.lista.find(x => x.id === b.dataset.iarte); if (i) abrirArte('atleta', dadosArteAtleta(i, (A.times || []).find(t => t.id === i.uid) || {})); });
   el.querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { const i = A.lista.find(x => x.id === b.dataset.ver), d = $('dlg'); d.innerHTML = `<div class="mb">${['prova', 'aut', 'foto'].filter(k => img(i[k])).map(k => `<b>${{ prova: 'Comprovação', aut: 'Autorização do responsável', foto: 'Foto' }[k]}</b><img src="${img(i[k])}" alt="" style="width:100%;border-radius:10px">`).join('')}<button class="btn sec" id="dClose">Fechar</button></div>`; d.showModal(); $('dClose').onclick = () => d.close(); });
   el.querySelectorAll('[data-ap]').forEach(b => b.onclick = async () => {
     const i = A.lista.find(x => x.id === b.dataset.ap); b.disabled = true;
-    if (!A.times) A.times = await API.times().catch(() => []); const tm = A.times.find(t => t.id === i.uid) || {};
-    await API.salvarAtleta({ id: i.id, nome: i.nome, ig: i.ig, pos: i.pos, time: i.time, timeIg: tm.ig || '', timeCid: tm.cidade || '', timeLogo: img(tm.logo) ? await compress(tm.logo, 160, .82) : '', conq: i.conq + ' · ' + i.camp, cred: i.cred || '', foto: img(i.foto) ? await compress(i.foto, 380, .78) : '' });
-    await API.setStatus(i.id, 'aprovado'); i.status = 'aprovado'; S.atletas = await API.atletas(); drawA(); await drawAdmin(); avisoZap('Indicação aprovada ✅', `Avise o responsável do ${esc(i.time)} que a indicação de ${esc(i.nome)} foi aprovada.`, zapDe(i), msgInsc(i));
+    if (!A.times) A.times = await API.times().catch(() => []); const tm = i.indep ? {} : A.times.find(t => t.id === i.uid) || {};
+    await API.salvarAtleta({ id: i.id, nome: i.nome, ig: i.ig, pos: i.pos, time: i.time, indep: !!i.indep, timeIg: tm.ig || '', timeCid: tm.cidade || '', timeLogo: img(tm.logo) ? await compress(tm.logo, 160, .82) : '', conq: i.conq + ' · ' + i.camp, cred: i.cred || '', foto: img(i.foto) ? await compress(i.foto, 380, .78) : '' });
+    await API.setStatus(i.id, 'aprovado'); i.status = 'aprovado';
+    let extra = '';
+    if (!i.indep && i.pos !== 'tecnico' && apDe(i.pos) >= 20 && !indepAbertas().includes(i.pos)) { const l = [...(S.cfg.indepAbertas || []), i.pos]; await API.setConfig({ indepAbertas: l }); S.cfg.indepAbertas = l; extra = `<br><br><b>${esc(posN(i.pos))} completou 20 atletas dos times.</b> As ${VAGAS_INDEP} vagas independentes dessa posição foram abertas no site.`; }
+    S.atletas = await API.atletas(); drawA(); drawI(); await drawAdmin(); avisoZap('Indicação aprovada ✅', (i.indep ? `Avise ${esc(i.nome)} que o pedido de vaga independente foi aprovado.` : `Avise o responsável do ${esc(i.time)} que a indicação de ${esc(i.nome)} foi aprovada.`) + extra, zapDe(i), msgInsc(i));
   });
   el.querySelectorAll('[data-rc]').forEach(b => b.onclick = () => {
     const i = A.lista.find(x => x.id === b.dataset.rc), d = $('dlg');
@@ -604,7 +676,7 @@ async function admInsc(el, pend) {
 const nomeG = g => g.fase === 'quartas' ? 'Duelo ' + g.nome : g.fase === 'final' ? 'Final' : 'Grupo ' + g.nome;
 const passam = g => g.fase === 'fase1' ? 2 : 1;
 function sortear(ids) {
-  const byTime = {}; ids.forEach(id => { const t = (atleta(id).time || '').toLowerCase(); (byTime[t] = byTime[t] || []).push(id); });
+  const byTime = {}; ids.forEach(id => { const t = atleta(id).indep ? '__indep' : (atleta(id).time || '').toLowerCase(); (byTime[t] = byTime[t] || []).push(id); });
   Object.values(byTime).forEach(l => l.sort(() => Math.random() - .5));
   const order = Object.values(byTime).sort((a, b) => b.length - a.length).flat();
   const k = Math.ceil(ids.length / 4), gs = Array.from({ length: k }, () => []);
