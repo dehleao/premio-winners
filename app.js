@@ -211,6 +211,11 @@ function route() {
   moveInd(!!mudou);
   if (v === 'admin') { A.lista = null; A.times = null; drawAdmin(); }
 }
+// Painel sempre atualizado: recarrega as listas quando a página volta a aparecer e a cada 2 minutos nas abas de aprovação
+let ultimaAtt = Date.now();
+function attPainel() { if (vAtual !== 'admin' || !isAdmin() || document.hidden || document.querySelector('#dlg[open]')) return; if (!['pend', 'times', 'insc'].includes(A.tab) || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) return; A.lista = null; A.times = null; ultimaAtt = Date.now(); drawAdmin(); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - ultimaAtt > 15000) attPainel(); });
+setInterval(() => { if (Date.now() - ultimaAtt > 110000) attPainel(); }, 30000);
 addEventListener('hashchange', () => {
   route();
   const t = location.hash.startsWith('#r-') ? document.querySelector(location.hash) : null;
