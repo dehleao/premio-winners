@@ -214,8 +214,8 @@ function route() {
 // Painel sempre atualizado: recarrega as listas quando a página volta a aparecer e a cada 2 minutos nas abas de aprovação
 let ultimaAtt = Date.now();
 function attPainel() { if (vAtual !== 'admin' || !isAdmin() || document.hidden || document.querySelector('#dlg[open]')) return; if (!['pend', 'times', 'insc'].includes(A.tab) || /INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) return; A.lista = null; A.times = null; ultimaAtt = Date.now(); drawAdmin(); }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - ultimaAtt > 15000) attPainel(); });
-setInterval(() => { if (Date.now() - ultimaAtt > 110000) attPainel(); }, 30000);
+// sem recarga automática periódica: cada recarga baixa todas as fotos e gastava a cota do Firebase
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - ultimaAtt > 300000) attPainel(); });
 addEventListener('hashchange', () => {
   route();
   const t = location.hash.startsWith('#r-') ? document.querySelector(location.hash) : null;
@@ -444,7 +444,7 @@ async function drawI() {
       try {
         const foto = await compress(file, 1440, .86, 390000), site = i.status === 'aprovado' ? await compress(foto, 380, .78) : '';
         await API.trocarFoto(i.id, foto, site); i.foto = foto; i.fotoTrocada = true;
-        if (site) { try { S.atletas = await API.atletas(); drawA(); } catch (e) { } }
+        if (site) { try { S.atletas = await fresco('atletas', API.atletas); drawA(); } catch (e) { } }
         d.close(); drawI(); aviso('Foto trocada ✅', i.status === 'aprovado' ? 'A foto nova já aparece no site.' : 'A foto nova vai junto com a indicação pra aprovação.');
       } catch (e) { console.error(e); $('tfMsg').textContent = 'Não deu pra trocar a foto. Se ela já foi trocada uma vez, não dá pra trocar de novo. Dúvidas: botão Fale conosco.'; $('tfOk').disabled = false; }
     };
@@ -598,7 +598,7 @@ async function admCfg(el) {
 async function publicar(t) {
   try {
     const d = { uid: t.id, nome: t.nome, ig: t.ig || '', logo: img(t.logo) ? await compress(t.logo, 200, .85) : '' };
-    await API.pubTime(t.id, d); S.timesPub = [...S.timesPub.filter(p => p.uid !== t.id), d]; drawTimes();
+    await API.pubTime(t.id, d); S.timesPub = [...S.timesPub.filter(p => p.uid !== t.id), d]; idbSet('timesPub', { t: Date.now(), v: S.timesPub }); drawTimes();
   } catch (e) { console.error(e); }
 }
 // times aprovados antes da vitrine existir (ou recusados depois) ficam em dia quando o admin abre a aba Times
@@ -694,13 +694,13 @@ async function admInsc(el, pend) {
     await API.setStatus(i.id, 'aprovado'); i.status = 'aprovado';
     let extra = '';
     if (!i.indep && i.pos !== 'tecnico' && apDe(i.pos) >= 20 && !indepAbertas().includes(i.pos)) { const l = [...(S.cfg.indepAbertas || []), i.pos]; await API.setConfig({ indepAbertas: l }); S.cfg.indepAbertas = l; extra = `<br><br><b>${esc(posN(i.pos))} completou 20 atletas dos times.</b> As ${VAGAS_INDEP} vagas independentes dessa posição foram abertas no site.`; }
-    S.atletas = await API.atletas(); drawA(); drawI(); await drawAdmin(); avisoZap('Indicação aprovada ✅', (i.indep ? `Avise ${esc(i.nome)} que o pedido de vaga independente foi aprovado.` : `Avise o responsável do ${esc(i.time)} que a indicação de ${esc(i.nome)} foi aprovada.`) + extra, zapDe(i), msgInsc(i));
+    S.atletas = await fresco('atletas', API.atletas); drawA(); drawI(); await drawAdmin(); avisoZap('Indicação aprovada ✅', (i.indep ? `Avise ${esc(i.nome)} que o pedido de vaga independente foi aprovado.` : `Avise o responsável do ${esc(i.time)} que a indicação de ${esc(i.nome)} foi aprovada.`) + extra, zapDe(i), msgInsc(i));
   });
   el.querySelectorAll('[data-rc]').forEach(b => b.onclick = () => {
     const i = A.lista.find(x => x.id === b.dataset.rc), d = $('dlg');
     d.innerHTML = `<div class="mb"><label>Motivo da recusa (o atleta vê)<input id="mot" maxlength="200"></label><button class="btn pri" id="okR">Recusar inscrição</button><button class="btn sec" id="dClose">Cancelar</button></div>`; d.showModal();
     $('dClose').onclick = () => d.close();
-    $('okR').onclick = async () => { const m = $('mot').value.trim(); await API.setStatus(i.id, 'recusado', m); if (i.vaga) await API.liberarVaga(i.vaga).catch(() => { }); await API.apagarAtleta(i.id).catch(() => { }); i.status = 'recusado'; i.motivo = m; d.close(); S.atletas = await API.atletas(); drawA(); await drawAdmin(); avisoZap('Indicação recusada', 'Se quiser, avise o responsável do time com o motivo.', zapDe(i), msgInsc(i)); };
+    $('okR').onclick = async () => { const m = $('mot').value.trim(); await API.setStatus(i.id, 'recusado', m); if (i.vaga) await API.liberarVaga(i.vaga).catch(() => { }); await API.apagarAtleta(i.id).catch(() => { }); i.status = 'recusado'; i.motivo = m; d.close(); S.atletas = await fresco('atletas', API.atletas); drawA(); await drawAdmin(); avisoZap('Indicação recusada', 'Se quiser, avise o responsável do time com o motivo.', zapDe(i), msgInsc(i)); };
   });
 }
 const nomeG = g => g.fase === 'quartas' ? 'Duelo ' + g.nome : g.fase === 'final' ? 'Final' : 'Grupo ' + g.nome;
@@ -820,6 +820,21 @@ function hero3d() {
   document.readyState === 'complete' ? idle() : addEventListener('load', idle, { once: true });
 }
 
+/* ---------- cache local (IndexedDB) dos dados públicos ----------
+   Cada visita baixava todos os atletas (com foto) do Firebase. Guardando por 10 min no aparelho,
+   quem volta ou recarrega a página não gasta a cota de novo. */
+const CACHE_MS = 600000;
+function idb() { return new Promise((ok, no) => { const r = indexedDB.open('premio', 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }
+async function idbGet(k) { try { const db = await idb(); return await new Promise(ok => { const q = db.transaction('c').objectStore('c').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }); } catch (e) { return null; } }
+async function idbSet(k, v) { try { const db = await idb(); db.transaction('c', 'readwrite').objectStore('c').put(v, k); } catch (e) { } }
+async function fresco(k, fn) { const v = await fn(); if (!API.demo) idbSet(k, { t: Date.now(), v }); return v; }
+async function cache(k, fn) {
+  if (API.demo) return fn();
+  const c = await idbGet(k);
+  if (c && Date.now() - c.t < CACHE_MS) return c.v;
+  const v = await fn(); idbSet(k, { t: Date.now(), v }); return v;
+}
+
 /* ---------- início ---------- */
 (async () => {
   const ICON = '<svg class="ic" viewBox="0 0 64 64"><defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b8"/><stop offset=".5" stop-color="#e6c35c"/><stop offset="1" stop-color="#b8902f"/></linearGradient></defs><path fill="url(#gg)" stroke="#8a6a14" stroke-width="1.5" stroke-linejoin="round" d="M32 4l8 17 18 2-13 12 4 18-17-9-17 9 4-18L6 23l18-2z"/><rect x="18" y="54" width="28" height="7" rx="2" fill="#81974F"/></svg>';
@@ -834,8 +849,8 @@ function hero3d() {
   try { API = window.FB_CONFIG && !/[?&]teste\b/.test(location.search) ? await firebaseAPI(window.FB_CONFIG) : demoAPI(); }
   catch (e) { API = demoAPI(); }
   if (API.demo) $('demoBar').hidden = false;
-  try { [S.cfg, S.atletas, S.grupos] = await Promise.all([API.config(), API.atletas(), API.grupos()]); } catch (e) { console.error(e); }
-  try { S.timesPub = await API.timesPub(); } catch (e) { S.timesPub = []; }
+  try { [S.cfg, S.atletas, S.grupos] = await Promise.all([API.config(), cache('atletas', API.atletas), cache('grupos', API.grupos)]); } catch (e) { console.error(e); }
+  try { S.timesPub = await cache('timesPub', API.timesPub); } catch (e) { S.timesPub = []; }
   drawA(); drawV(); drawR(); drawI(); drawStatus(); drawCont(); TLdraw(); drawTimes();
   API.onAuth(async u => {
     S.user = u; S.votos = {}; S.insc = null; S.time = undefined; A.lista = null;
