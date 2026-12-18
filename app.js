@@ -327,10 +327,19 @@ function drawStatus() {
 }
 
 /* ---------- inscrição ---------- */
+// mensagem de erro do envio: foto que o aparelho não abre, falta de conexão ou erro do servidor (com o código, pra suporte)
+const FOTO_INV = 'Não consegui abrir essa imagem neste aparelho. Escolha outra foto (JPG ou PNG) ou tire um print dela e envie o print.';
+function msgErro(err, permissao) {
+  const t = String((err && (err.code || err.message)) || err);
+  if (t.includes('foto-invalida')) return FOTO_INV;
+  if (t.includes('permission')) return permissao;
+  if (t.includes('resource-exhausted')) return 'O site está com muito acesso agora. Tente de novo em alguns minutos.';
+  return 'Falhou o envio. Confira a conexão e tente de novo. (código: ' + t.slice(0, 60) + ')';
+}
 async function compress(file, max, q, lim = 280000) {
   const url = typeof file === 'string' ? file : URL.createObjectURL(file);
   try {
-    const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('foto-invalida')); i.src = url; });
     let w = im.naturalWidth, h = im.naturalHeight, out = '';
     for (let k = 0; k < 4; k++) {
       const s = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas');
@@ -549,7 +558,7 @@ function bindForm() {
       await API.inscrever(chave, d);
       S.insc = [...(S.insc || []), { ...d, id: chave, status: 'pendente' }]; f.reset(); $('autWrap').hidden = true; $('aut').required = false; drawI(); toast(msg, ''); aviso('Indicação enviada!', `A indicação de <b>${esc(d.nome)}</b> passa agora pela aprovação da organização. Aguarde a liberação em até 24 horas. Você acompanha o status aqui na aba Inscrição.`);
       $('inscStatus').scrollIntoView({ behavior: 'smooth' });
-    } catch (err) { toast(msg, String(err.message || err).includes('permission') ? (S.cfg.inscricoes ? 'Não foi possível enviar. Tente de novo ou chame no Fale conosco.' : 'As inscrições estão fechadas.') : 'Falhou o envio. Confira a conexão e tente de novo.'); }
+    } catch (err) { toast(msg, msgErro(err, S.cfg.inscricoes ? 'Não foi possível enviar. Tente de novo ou chame no Fale conosco.' : 'As inscrições estão fechadas.')); }
     btn.disabled = false;
   };
 }
@@ -570,7 +579,7 @@ function bindTime() {
       try { await API.cadastrarTime(S.user.uid, d); }
       catch (e1) { if (!String(e1.message || e1).includes('permission')) throw e1; const { logo, ...sem } = d; await API.cadastrarTime(S.user.uid, sem); } // regras antigas sem o campo logo
       S.time = { ...d, uid: S.user.uid, status: 'pendente' }; f.reset(); toast(msg, ''); drawI(); aviso('Cadastro do time enviado!', 'Agora a organização confere e libera o cadastro do time em até 24 horas. Só depois dessa aprovação dá pra indicar os atletas. Volte aqui na aba Inscrição pra acompanhar.'); $('inscStatus').scrollIntoView({ behavior: 'smooth' });
-    } catch (err) { toast(msg, String(err.message || err).includes('permission') ? (S.cfg.inscricoes ? 'Não deu pra cadastrar: esta conta já tem um time ou o nome já foi usado. Chame no Fale conosco.' : 'As inscrições estão fechadas.') : 'Falhou o envio. Confira a conexão e tente de novo.'); }
+    } catch (err) { toast(msg, msgErro(err, S.cfg.inscricoes ? 'Não deu pra cadastrar: esta conta já tem um time ou o nome já foi usado. Chame no Fale conosco.' : 'As inscrições estão fechadas.')); }
     btn.disabled = false;
   };
 }
