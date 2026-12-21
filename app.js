@@ -312,7 +312,7 @@ function drawCont() {
 function drawTimes() {
   const M = new Map();
   S.atletas.forEach(x => { if (!x.time) return; const k = timeKey(x.time); const t = M.get(k) || { nome: x.time, ig: x.timeIg || '', logo: img(x.timeLogo), pos: [] }; if (!t.ig && x.timeIg) t.ig = x.timeIg; if (!t.logo && img(x.timeLogo)) t.logo = x.timeLogo; t.pos.push(x.pos); M.set(k, t); });
-  (S.timesPub || []).forEach(p => { if (!p.nome) return; const k = timeKey(p.nome), t = M.get(k); if (t) { if (!t.logo && img(p.logo)) t.logo = p.logo; if (!t.ig && p.ig) t.ig = p.ig; } else M.set(k, { nome: p.nome, ig: p.ig || '', logo: img(p.logo), pos: [] }); });
+  (S.timesPub || []).forEach(p => { if (!p.nome) return; const k = timeKey(p.nome), t = M.get(k); if (t) { if (img(p.logo)) t.logo = p.logo; if (p.ig) t.ig = p.ig; } else M.set(k, { nome: p.nome, ig: p.ig || '', logo: img(p.logo), pos: [] }); });
   const L = [...M.values()].sort((a, b) => b.pos.length - a.pos.length || a.nome.localeCompare(b.nome, 'pt'));
   $('timesSec').hidden = !L.length;
   const ini = n => n.replace(/[^\p{L}\p{N} ]/gu, '').split(/\s+/).filter(w => w.length > 2 || /\d/.test(w)).slice(0, 2).map(w => w[0]).join('').toUpperCase() || n.slice(0, 2).toUpperCase();
@@ -437,8 +437,9 @@ async function drawI() {
   if (S.insc === null && T.status === 'aprovado') { try { S.insc = await API.minhasInscricoes(S.user.uid); } catch (e) { S.insc = []; } }
   const L = { pendente: 'em análise (até 24h)', aprovado: 'aprovada', recusado: 'não aprovada' };
   const usadas = (S.insc || []).filter(i => i.status !== 'recusado');
-  st.innerHTML = `<div class="card" style="margin-top:12px"><b>${esc(T.nome)}</b> · ${esc(T.ig)}<p>${TL[T.status] || ''}${T.motivo ? ' Motivo: ' + esc(T.motivo) : ''}</p>${T.status === 'aprovado' ? '<button class="btn pri arte-btn" data-arte-t="1">Baixar arte do time pra postar</button>' : ''}${T.status === 'aprovado' ? `<div class="posok">${POS.map(p => { const i = usadas.find(x => x.pos === p.id); return `<div class="${i ? 'on' : ''}"><small>${p.l}</small><b>${i ? esc(i.nome) + ' · ' + L[i.status] : 'vaga livre'}</b>${!i && S.cfg.inscricoes ? `<button class="tfoto tarte" data-ind="${p.id}">Indicar atleta nesta vaga →</button>` : ''}${i ? (S.cfg.inscricoes ? `<button class="tfoto tarte" data-ed="${esc(i.id)}">Editar indicação</button>` : '<span class="hint" style="display:block;margin-top:4px">Edição encerrada</span>') : ''}${i && i.status === 'aprovado' ? `<button class="tfoto tarte" data-arte-i="${esc(i.id)}">Baixar arte pra postar</button>` : ''}</div>`; }).join('')}</div>` : ''}<p class="hint">Responsável: ${esc(T.respNome)} (${esc(T.respFunc)}). Dúvidas: botão Fale conosco.</p></div>`;
+  st.innerHTML = `<div class="card" style="margin-top:12px"><b>${esc(T.nome)}</b> · ${esc(T.ig)}<p>${TL[T.status] || ''}${T.motivo ? ' Motivo: ' + esc(T.motivo) : ''}</p>${T.status === 'aprovado' ? '<button class="btn pri arte-btn" data-arte-t="1">Baixar arte do time pra postar</button>' : ''}${T.status === 'aprovado' ? `<div class="posok">${POS.map(p => { const i = usadas.find(x => x.pos === p.id); return `<div class="${i ? 'on' : ''}"><small>${p.l}</small><b>${i ? esc(i.nome) + ' · ' + L[i.status] : 'vaga livre'}</b>${!i && S.cfg.inscricoes ? `<button class="tfoto tarte" data-ind="${p.id}">Indicar atleta nesta vaga →</button>` : ''}${i ? (S.cfg.inscricoes ? `<button class="tfoto tarte" data-ed="${esc(i.id)}">Editar indicação</button>` : '<span class="hint" style="display:block;margin-top:4px">Edição encerrada</span>') : ''}${i && i.status === 'aprovado' ? `<button class="tfoto tarte" data-arte-i="${esc(i.id)}">Baixar arte pra postar</button>` : ''}</div>`; }).join('')}</div>` : ''}<p class="hint">Responsável: ${esc(T.respNome)} (${esc(T.respFunc)}). Dúvidas: botão Fale conosco.</p>${T.status !== 'recusado' ? '<button class="btn sec" data-edt="1" style="min-height:38px">Editar dados do time</button>' : ''}</div>`;
   if (T.status !== 'recusado') logoBox(st, T);
+  st.querySelectorAll('[data-edt]').forEach(b => b.onclick = () => editarTime(T));
   // atalho: o card da vaga livre leva ao formulário (mais abaixo) já com a posição escolhida
   st.querySelectorAll('[data-ind]').forEach(b => b.onclick = () => { const f = $('fInsc'), sel = $('selPos'); if (!f || f.hidden) return; sel.value = b.dataset.ind; f.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => f.nome.focus({ preventScroll: true }), 500); });
   st.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => { const i = (S.insc || []).find(x => x.id === b.dataset.ed); if (i) editarIndicacao(i); });
@@ -509,6 +510,31 @@ async function abrirArte(kind, d) {
   gerar();
 }
 // o responsável edita a indicação enquanto as inscrições estão abertas; a edição volta pra aprovação
+// o responsável corrige os dados do próprio time (@, nome, função e WhatsApp do responsável).
+// O nome do time não muda por aqui (é único no prêmio): pra trocar, chame a organização.
+function editarTime(T) {
+  const d = $('dlg');
+  d.innerHTML = `<form class="mb" id="fEdT" style="width:min(440px,92vw);max-height:86vh;overflow:auto"><h3 style="margin:0 0 4px">Editar dados do time</h3><p class="hint" style="margin:0 0 10px">${esc(T.nome)}. A mudança vale na hora. Pra trocar o nome do time, chame no Fale conosco.</p>
+    <label>@ do Instagram do time<input required name="ig" maxlength="40" value="${esc(T.ig)}"></label>
+    <label>Seu nome (responsável)<input required name="respNome" maxlength="80" value="${esc(T.respNome)}"></label>
+    <label>Sua função no time<select required name="respFunc">${FUNC.map(x => `<option${x === T.respFunc ? ' selected' : ''}>${x}</option>`).join('')}</select></label>
+    <label>Seu WhatsApp (com DDD)<input required name="respZap" maxlength="20" inputmode="tel" value="${esc(T.respZap)}"></label>
+    <p class="hint" id="edTMsg"></p><div class="ctas" style="margin:8px 0 0"><button class="btn pri" id="edTOk">Salvar</button><button type="button" class="btn sec" id="dClose">Cancelar</button></div></form>`;
+  d.showModal(); $('dClose').onclick = () => d.close();
+  const f = $('fEdT');
+  f.onsubmit = async e => {
+    e.preventDefault(); const m = $('edTMsg'); $('edTOk').disabled = true; m.textContent = 'Salvando...';
+    const n = {}; ['ig', 'respNome', 'respFunc', 'respZap'].forEach(k => n[k] = f[k].value.trim());
+    n.ig = n.ig.replace(/\s+/g, ''); if (n.ig && !n.ig.startsWith('@')) n.ig = '@' + n.ig;
+    const mud = {}; Object.keys(n).forEach(k => { if (n[k] !== (T[k] || '')) mud[k] = n[k]; });
+    if (!Object.keys(mud).length) { d.close(); return; }
+    try {
+      await API.setTime(S.user.uid, mud); Object.assign(T, mud);
+      if (T.status === 'aprovado' && mud.ig) await publicar({ ...T, id: S.user.uid });
+      d.close(); drawI(); aviso('Dados do time salvos ✅', 'As alterações já valem no site.');
+    } catch (err) { console.error(err); m.textContent = 'Não deu pra salvar agora. Tente de novo ou chame no Fale conosco. (código: ' + String((err && (err.code || err.message)) || err).slice(0, 60) + ')'; $('edTOk').disabled = false; }
+  };
+}
 function editarIndicacao(i) {
   const d = $('dlg'), CONQ = ['MVP', 'Destaque de partida', 'Seleção dos melhores', 'Técnico de time'];
   d.innerHTML = `<form class="mb" id="fEd" style="width:min(440px,92vw);max-height:86vh;overflow:auto"><h3 style="margin:0 0 4px">Editar indicação</h3><p class="hint" style="margin:0 0 10px">${esc(posN(i.pos))}. Ao salvar, a indicação <b>volta pra aprovação</b> da organização (até 24 horas)${i.status === 'aprovado' ? ' e o site continua mostrando a versão aprovada até lá' : ''}.</p>

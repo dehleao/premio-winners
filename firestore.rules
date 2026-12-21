@@ -60,9 +60,14 @@ service cloud.firestore {
         && request.resource.data.t == request.time
         && !exists(/databases/$(database)/documents/nomesTimes/$(request.resource.data.key))
         && getAfter(/databases/$(database)/documents/nomesTimes/$(request.resource.data.key)).data.uid == uid;
+      // o responsável troca a logo e corrige @, nome, função e WhatsApp dele; nome do time e status não mudam
       allow update: if admin() || (logado() && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['logo'])
-        && request.resource.data.logo is string && request.resource.data.logo.size() < 400000);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['logo', 'ig', 'respNome', 'respFunc', 'respZap'])
+        && request.resource.data.get('logo', '') is string && request.resource.data.get('logo', '').size() < 400000
+        && request.resource.data.get('ig', '') is string && request.resource.data.get('ig', '').size() <= 40
+        && request.resource.data.get('respNome', '') is string && request.resource.data.get('respNome', '').size() > 0 && request.resource.data.get('respNome', '').size() <= 80
+        && request.resource.data.get('respFunc', '') is string && request.resource.data.get('respFunc', '').size() <= 40
+        && request.resource.data.get('respZap', '') is string && request.resource.data.get('respZap', '').size() <= 20);
       allow delete: if admin();
     }
     match /nomesTimes/{k} {
@@ -110,7 +115,7 @@ service cloud.firestore {
         && request.resource.data.status == 'pendente' && request.resource.data.motivo == '' && request.resource.data.editado == true
         && request.resource.data.te == request.time
         && request.resource.data.nome is string && request.resource.data.nome.size() > 0 && request.resource.data.nome.size() <= 60
-        && request.resource.data.ig is string && request.resource.data.ig.size() <= 40
+        && request.resource.data.get('ig', '') is string && request.resource.data.get('ig', '').size() <= 40
         && request.resource.data.conq is string && request.resource.data.conq.size() <= 40
         && request.resource.data.camp is string && request.resource.data.camp.size() <= 80
         && request.resource.data.foto is string && request.resource.data.foto.size() < 400000;
