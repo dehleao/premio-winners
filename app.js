@@ -306,7 +306,7 @@ function drawCont() {
   document.querySelectorAll('[data-pc]').forEach(el => {
     const id = el.dataset.pc, n = S.atletas.filter(x => x.pos === id).length;
     const nt = nTimes(id), ni = nIndep(id), ab = indepAbertas().includes(id);
-    el.innerHTML = id === 'tecnico' ? `${n} · sem limite` : `${Math.min(nt, 20)}/20 dos times${ab || ni ? ` · ${ni}/${VAGAS_INDEP} independentes` : ''}${nt >= 20 && (!ab || ni >= VAGAS_INDEP) ? ' · data de votação em breve' : ''}<span class="bar"><i style="width:${Math.min(nt, 20) * 5}%"></i></span>`;
+    el.innerHTML = id === 'tecnico' ? `${n} · sem limite` : `${Math.min(nt, 20)}/20 dos times${ab || ni ? ` · ${ni}/${VAGAS_INDEP} independentes` : ''}${nt >= 20 && (!ab || ni >= VAGAS_INDEP) ? ' · votação a partir de 28/12' : ''}<span class="bar"><i style="width:${Math.min(nt, 20) * 5}%"></i></span>`;
   });
 }
 function drawTimes() {
@@ -323,7 +323,7 @@ function drawTimes() {
   $('timesGrid').innerHTML = L.map(t => { const ig = t.ig.replace(/^@/, ''); const tag = ig ? 'a' : 'div'; return `<${tag} class="tcard"${ig ? ` href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener"` : ''}>${t.logo ? `<img class="tav" src="${t.logo}" alt="Logo ${esc(t.nome)}" loading="lazy">` : `<span class="tav">${esc(ini(t.nome))}</span>`}<span class="tinfo"><b>${esc(t.nome)}</b>${ig ? `<small>@${esc(ig)}</small>` : ''}<small class="tpos">${t.pos.length ? `${t.pos.length} atleta${t.pos.length > 1 ? 's' : ''} · ${POS.filter(p => t.pos.includes(p.id)).map(p => p.l).join(', ')}` : 'Time confirmado · atletas em breve'}</small></span></${tag}>`; }).join('');
 }
 function drawStatus() {
-  $('statusTxt').innerHTML = '<b></b>' + (S.cfg.inscricoes ? 'Inscrições abertas · grátis · todos os times do Brasil' : S.grupos.some(g => g.aberto && g.fase === 'final') ? 'Final aberta · vote aqui e no Instagram' : 'Inscrições em breve · voto 100% popular');
+  $('statusTxt').innerHTML = '<b></b>' + (S.cfg.inscricoes ? 'Inscrições abertas até 25/12 · grátis · todos os times do Brasil' : S.grupos.some(g => g.aberto && g.fase === 'final') ? 'Final aberta · vote aqui e no Instagram' : 'Inscrições em breve · voto 100% popular');
 }
 
 /* ---------- inscrição ---------- */
@@ -851,8 +851,8 @@ async function cache(k, fn) {
   const ICON = '<svg class="ic" viewBox="0 0 64 64"><defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b8"/><stop offset=".5" stop-color="#e6c35c"/><stop offset="1" stop-color="#b8902f"/></linearGradient></defs><path fill="url(#gg)" stroke="#8a6a14" stroke-width="1.5" stroke-linejoin="round" d="M32 4l8 17 18 2-13 12 4 18-17-9-17 9 4-18L6 23l18-2z"/><rect x="18" y="54" width="28" height="7" rx="2" fill="#81974F"/></svg>';
   $('heroCtas').innerHTML = `<a class="btn pri" href="#votar">Votar</a><a class="btn sec" href="#inscricao">Inscrever atleta</a>`;
   $('posGrid').innerHTML = CATS.map(k => `<h3 class="gcat">${k.id === 't' ? 'Técnico · times masculinos e femininos' : k.n}</h3><div class="grid">${POS.filter(p => p.cat === k.id).map(p => `<div class="tro">${ICON}<div class="nm"><small>Melhor</small><b>${p.n}</b><span class="cnt" data-pc="${p.id}"></span></div></div>`).join('')}</div>`).join('');
-  const TL = [['Em breve', 'Inscrições abertas no site · até 20 por posição'], ['Posição com 20 atletas', 'Começa a divulgação da data de votação daquela posição'], ['Antes da votação', 'Lista dos participantes e sorteio dos grupos'], ['1ª fase · 48h', 'Grupos de 4 na enquete dos stories · passam 2'], ['Quartas · 48h', 'Duelos 1 contra 1 na enquete · os 4 melhores vencedores avançam'], ['Final · 48h', '4 finalistas · voto no site + enquete'], ['Revelação', 'Um troféu por dia, às 18h, no @winnersvolei']];
-  window.TLdraw = () => { TL[0][0] = S.cfg.inscricoes ? 'Agora' : 'Em breve'; $('timeline').innerHTML = TL.map(([d, t]) => `<li><b>${d}</b><span>${t}</span></li>`).join(''); };
+  const TL = [['Até 25/12', 'Inscrições abertas no site · até 20 por posição'], ['26/12', 'Post com todos os times inscritos'], ['27/12', 'Todos os participantes e o sorteio dos grupos'], ['28 e 29/12', '1ª fase · grupos de 4 na enquete dos stories · passam 2'], ['30/12', 'Classificados da 1ª fase'], ['02 e 03/01', 'Quartas · duelos 1 contra 1 na enquete · os 4 melhores vencedores avançam'], ['04/01', 'Finalistas'], ['05 e 06/01', 'Final · 4 finalistas · voto no site + enquete'], ['Revelação', 'Um troféu por dia, às 18h, no @winnersvolei']];
+  window.TLdraw = () => { $('timeline').innerHTML = TL.map(([d, t]) => `<li><b>${d}</b><span>${t}</span></li>`).join(''); };
   $('timeline').innerHTML = TL.map(([d, t]) => `<li><b>${d}</b><span>${t}</span></li>`).join('');
   drawNav(); bindForm(); bindTime(); inAppWarn(); carrossel(); efeitos(); hero3d();
   $('burger').onclick = () => toggleMenu($('menu').hidden);
