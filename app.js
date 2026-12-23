@@ -193,6 +193,8 @@ function moveInd(anim) {
 }
 addEventListener('resize', () => moveInd(false));
 function route() {
+  // link direto pro atleta independente (stories): premio.winnersvolei.com.br/#independente
+  if (location.hash === '#independente') { history.replaceState(null, '', '#inscricao'); setTimeout(() => { const c = [...document.querySelectorAll('#inscStatus .card')].find(x => x.querySelector('#btnIndep') || x.textContent.includes('Atleta independente')); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 1800); }
   const h = (location.hash || '#inicio').slice(1);
   const ok = VIEWS.some(x => x[0] === h) || h === 'admin';
   const v = h.startsWith('r-') ? 'regulamento' : ok ? h : 'inicio';
@@ -370,7 +372,7 @@ const nTimes = pos => S.atletas.filter(a => a.pos === pos && !a.indep).length, n
 const ehWinners = v => /winner/.test(semAcento(v).replace(/[^a-z]/g, ''));
 function cardIndep(pos, logado) {
   const lista = pos.map(p => `${esc(posN(p))} (${Math.max(0, VAGAS_INDEP - nIndep(p))} de ${VAGAS_INDEP} livres)`).join(', ');
-  return `<div class="card" style="margin-top:12px"><b>Atleta independente</b><p class="hint">Se o seu time não está inscrito no prêmio, você mesmo pode pedir uma vaga independente. Em cada posição, as ${VAGAS_INDEP} vagas independentes abrem depois que as 20 vagas dos times forem preenchidas, por ordem de chegada. Não vale para atletas do Winner's nem de times inscritos.</p>`
+  return `<div class="card" style="margin-top:12px"><span class="badge">Atleta independente</span><p style="margin:8px 0 0"><b>É atleta e o seu time não está inscrito no prêmio?</b></p><p class="hint">Se o seu time não está inscrito no prêmio, você mesmo pode pedir uma vaga independente. Em cada posição, as ${VAGAS_INDEP} vagas independentes abrem depois que as 20 vagas dos times forem preenchidas, por ordem de chegada. Não vale para atletas do Winner's nem de times inscritos.</p>`
     + (pos.length ? `<p><b>Abertas agora:</b> ${lista}.</p>${logado ? '<button class="btn sec" id="btnIndep">Pedir vaga independente</button>' : '<p class="hint">Entre com a sua conta Google (botão acima) pra pedir.</p>'}` : '<p class="hint"><b>Nenhuma posição aberta para independentes ainda.</b></p>') + '</div>';
 }
 function bindIndepBtn(st, pos) {
@@ -423,7 +425,7 @@ async function drawI() {
   const fechado = !S.cfg.inscricoes, indepPos = indepAbertas();
   const cardFechado = `<div class="card" style="margin-top:12px"><b>As inscrições dos times estão fechadas.</b><p class="hint">Acompanhe o prêmio no site e no @winnersvolei.</p>${isAdmin() ? '<p class="hint"><b>Você é o organizador:</b> pra abrir, vá em <a href="#admin">Painel</a> › Configuração › Abrir inscrições.</p>' : ''}</div>`;
   if (fechado && !S.user) { st.innerHTML = cardFechado + cardIndep(indepPos, false); return; }
-  if (!S.user) { st.innerHTML = `<div class="card" style="margin-top:12px"><b>Como funciona</b><ol class="steps"><li>O dono, ADM ou técnico do time entra com a conta Google e cadastra o time.</li><li>A organização confere e aprova o cadastro.</li><li>Com o time aprovado, o responsável indica os atletas: no máximo 1 por posição.</li></ol><p class="hint">Atleta não se inscreve sozinho: peça ao responsável do seu time.</p></div>` + cardIndep(indepPos, false); return; }
+  if (!S.user) { st.innerHTML = `<div class="card" style="margin-top:12px"><b>Como funciona</b><ol class="steps"><li>O dono, ADM ou técnico do time entra com a conta Google e cadastra o time.</li><li>A organização confere e aprova o cadastro.</li><li>Com o time aprovado, o responsável indica os atletas: no máximo 1 por posição.</li></ol><p class="hint">É atleta e o seu time <b>não</b> está inscrito no prêmio? Veja abaixo como pedir a vaga independente.</p></div>` + cardIndep(indepPos, false); return; }
   if (S.time === undefined || (S.time && S.time.status === 'pendente')) { try { S.time = await API.meuTime(S.user.uid); } catch (e) { S.time = S.time || null; } }
   const T = S.time;
   if (!T) {
@@ -432,7 +434,7 @@ async function drawI() {
     if (mi.length) { drawIndepStatus(st, mi, indepPos); return; }
     if (fechado) { st.innerHTML = cardFechado + cardIndep(indepPos, true); bindIndepBtn(st, indepPos); return; }
   }
-  if (!T) { st.innerHTML = `<div class="card" style="margin-top:12px"><b>Passo 1 de 2: cadastre o seu time</b><p class="hint">Cada time tem um único responsável, e cada conta Google cadastra um time só.</p><p class="hint"><b>Importante:</b> primeiro a organização precisa aprovar o cadastro do time, o que leva até 24 horas. Só depois da aprovação você consegue indicar os atletas aqui.</p></div>` + cardIndep(indepPos, true); ft.hidden = false; bindIndepBtn(st, indepPos); return; }
+  if (!T) { st.innerHTML = cardIndep(indepPos, true) + `<div class="card" style="margin-top:12px"><b>Responsável por um time? Passo 1 de 2: cadastre o seu time</b><p class="hint">Cada time tem um único responsável, e cada conta Google cadastra um time só. <b>Atleta independente não cadastra time:</b> use o botão "Pedir vaga independente" acima.</p><p class="hint"><b>Importante:</b> primeiro a organização precisa aprovar o cadastro do time, o que leva até 24 horas. Só depois da aprovação você consegue indicar os atletas aqui.</p></div>`; ft.hidden = false; bindIndepBtn(st, indepPos); return; }
   const TL = { pendente: 'Cadastro recebido e em análise. A organização libera o time em até 24 horas. Assim que for aprovado, volte aqui pra indicar os atletas.', aprovado: 'Time aprovado. Indique abaixo os atletas, no máximo 1 por posição.', recusado: 'Cadastro não aprovado.' };
   if (S.insc === null && T.status === 'aprovado') { try { S.insc = await API.minhasInscricoes(S.user.uid); } catch (e) { S.insc = []; } }
   const L = { pendente: 'em análise (até 24h)', aprovado: 'aprovada', recusado: 'não aprovada' };
