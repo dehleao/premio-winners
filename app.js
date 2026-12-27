@@ -632,7 +632,44 @@ async function admCfg(el) {
   el.innerHTML = `<div class="card"><h3>Inscrições</h3><p>Agora estão <b>${S.cfg.inscricoes ? 'ABERTAS' : 'FECHADAS'}</b>.</p><button class="btn pri" id="tgI">${S.cfg.inscricoes ? 'Fechar inscrições' : 'Abrir inscrições'}</button></div>
     <div class="card" style="margin-top:12px"><h3>Vagas independentes</h3><p class="hint">${VAGAS_INDEP} por posição, para atletas de times não inscritos, que pedem a vaga eles mesmos. Abrem sozinhas quando a posição completa 20 aprovados dos times. Se as inscrições dos times fecharem antes disso, abra aqui pra preencher as vagas que sobraram.</p>${POS.filter(p => p.id !== 'tecnico').map(p => { const ab = indepAbertas().includes(p.id); return `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)"><span><b>${esc(p.l)}</b><br><small>${nTimes(p.id)}/20 dos times · ${nIndep(p.id)}/${VAGAS_INDEP} independentes · ${ab ? 'ABERTAS' : 'fechadas'}</small></span><button class="btn ${ab ? 'sec' : 'pri'}" data-ind="${p.id}" style="min-height:36px;padding:0 14px">${ab ? 'Fechar' : 'Abrir'}</button></div>`; }).join('')}</div>`;
   el.querySelectorAll('[data-ind]').forEach(b => b.onclick = async () => { const p = b.dataset.ind, cur = S.cfg.indepAbertas || [], l = cur.includes(p) ? cur.filter(x => x !== p) : [...cur, p]; b.disabled = true; await API.setConfig({ indepAbertas: l }); S.cfg.indepAbertas = l; drawAdmin(); drawI(); drawCont(); });
+  el.insertAdjacentHTML('beforeend', `<div class="card" style="margin-top:12px"><h3>Fotos grandes dos indicados</h3><p class="hint">Baixa num arquivo .zip as fotos na maior qualidade guardada (até 1440 px) dos indicados <b>aprovados</b>, pra fazer as artes. O nome de cada foto tem a posição, o código do atleta e o nome. Não gasta cota extra e as fotos continuam privadas.</p><div class="ctas" style="justify-content:flex-start;margin:0">${CATS.map(k => `<button class="btn sec" data-zip="${k.id}">${k.id === 't' ? 'Técnicos' : k.n}</button>`).join('')}<button class="btn pri" data-zip="">Todos</button></div><p class="hint" id="zipMsg"></p></div>`);
+  el.querySelectorAll('[data-zip]').forEach(b => b.onclick = () => baixarFotos(b.dataset.zip));
   $('tgI').onclick = async () => { await API.setConfig({ inscricoes: !S.cfg.inscricoes }); S.cfg.inscricoes = !S.cfg.inscricoes; drawAdmin(); drawI(); drawStatus(); };
+}
+/* ---------- zip das fotos grandes (Painel) ---------- */
+// ZIP sem compressão (as fotos já são JPEG): gerado no navegador, sem servidor
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipar(arqs) {
+  const enc = new TextEncoder(), partes = [], central = []; let off = 0;
+  for (const { nome, dados } of arqs) {
+    const n = enc.encode(nome), crc = crc32(dados), h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint32(14, crc, true); h.setUint32(18, dados.length, true); h.setUint32(22, dados.length, true); h.setUint16(26, n.length, true);
+    partes.push(h.buffer, n, dados);
+    const c = new DataView(new ArrayBuffer(46)); c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint32(16, crc, true); c.setUint32(20, dados.length, true); c.setUint32(24, dados.length, true); c.setUint16(28, n.length, true); c.setUint32(42, off, true);
+    central.push(c.buffer, n); off += 30 + n.length + dados.length;
+  }
+  const tam = central.reduce((s, x) => s + x.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, arqs.length, true); e.setUint16(10, arqs.length, true); e.setUint32(12, tam, true); e.setUint32(16, off, true);
+  return new Blob([...partes, ...central, e.buffer], { type: 'application/zip' });
+}
+const b64bytes = url => { const b = atob(url.split(',')[1]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+const slug = v => semAcento(v).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+async function baixarFotos(cat) {
+  const m = $('zipMsg'); m.textContent = 'Preparando...';
+  try {
+    if (!A.lista) A.lista = await API.inscricoes();
+    const L = A.lista.filter(i => i.status === 'aprovado' && img(i.foto) && (!cat || (POS.find(p => p.id === i.pos) || {}).cat === cat));
+    if (!L.length) { m.textContent = 'Nenhum indicado aprovado com foto nessa categoria.'; return; }
+    const arqs = L.map(i => ({ nome: `${i.pos}__${i.id}__${slug(i.nome)}.jpg`, dados: b64bytes(i.foto) }));
+    const csv = 'arquivo;codigo;nome;instagram;time;posicao\n' + L.map((i, k) => [arqs[k].nome, i.id, i.nome, i.ig, i.time, posN(i.pos)].map(x => String(x || '').replace(/;/g, ',')).join(';')).join('\n');
+    arqs.push({ nome: 'lista.csv', dados: new TextEncoder().encode('\ufeff' + csv) });
+    const blob = zipar(arqs), nome = `fotos-indicados-${cat ? ({ m: 'masculino', f: 'feminino', t: 'tecnicos' })[cat] || cat : 'todos'}.zip`;
+    const file = new File([blob], nome, { type: 'application/zip' });
+    if (navigator.canShare && navigator.canShare({ files: [file] }) && /iPhone|iPad|Android/i.test(navigator.userAgent)) { try { await navigator.share({ files: [file] }); m.textContent = `${L.length} fotos.`; return; } catch (e) { if (e.name === 'AbortError') { m.textContent = ''; return; } } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
+    m.textContent = `${L.length} fotos (${(blob.size / 1048576).toFixed(1)} MB) em ${nome}.`;
+  } catch (e) { console.error(e); m.textContent = 'Não deu pra gerar o arquivo: ' + (e.code || e.message); }
 }
 async function publicar(t) {
   try {
