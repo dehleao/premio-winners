@@ -47,6 +47,7 @@ async function firebaseAPI(cfg) {
     atletas: () => all('atletas'),
     // cópia estática (dados/*.json + fotos em arquivo, no GitHub Pages): o público não gasta a cota do Firebase
     atletasPub: async () => { try { const r = await fetch('dados/atletas.json', { cache: 'no-cache' }); if (r.ok) return await r.json(); } catch (e) { } return all('atletas'); },
+    gruposPub: async () => { try { const r = await fetch('dados/grupos.json', { cache: 'no-cache' }); if (r.ok) return await r.json(); } catch (e) { } return cache('grupos', () => all('grupos')); },
     timesPubEst: async () => { try { const r = await fetch('dados/times.json', { cache: 'no-cache' }); if (r.ok) return await r.json(); } catch (e) { } return null; },
     grupos: () => all('grupos'),
     meusVotos: async uid => (await getDocs(query(collection(db, 'votos'), where('uid', '==', uid)))).docs.map(d => d.data()),
@@ -822,6 +823,8 @@ function sortear(ids) {
 }
 const LET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 async function admGrupos(el) {
+  // o Painel sempre trabalha com os grupos ao vivo (o público usa a cópia fixa)
+  if (API.gruposPub && !A.gLive) { S.grupos = await API.grupos(); A.gLive = true; }
   const G = S.grupos.filter(g => g.pos === A.pos).sort(ordemG), ap = S.atletas.filter(a => a.pos === A.pos);
   const f1 = G.filter(g => g.fase === 'fase1'), qf = G.filter(g => g.fase === 'quartas'), fin = G.find(g => g.fase === 'final');
   const pub = l => l.length && l.every(g => g.resultado && g.resultado.publicado);
@@ -955,7 +958,7 @@ async function cache(k, fn) {
   try { API = window.FB_CONFIG && !/[?&]teste\b/.test(location.search) ? await firebaseAPI(window.FB_CONFIG) : demoAPI(); }
   catch (e) { API = demoAPI(); }
   if (API.demo) $('demoBar').hidden = false;
-  const [rc, ra, rg] = await Promise.allSettled([API.config(), API.atletasPub ? API.atletasPub() : cache('atletas', API.atletas), cache('grupos', API.grupos)]);
+  const [rc, ra, rg] = await Promise.allSettled([API.config(), API.atletasPub ? API.atletasPub() : cache('atletas', API.atletas), API.gruposPub ? API.gruposPub() : cache('grupos', API.grupos)]);
   if (rc.status === 'fulfilled') S.cfg = rc.value; if (ra.status === 'fulfilled') S.atletas = ra.value; if (rg.status === 'fulfilled') S.grupos = rg.value;
   // grupo com atleta que não está na cópia estática (cópia antiga): busca a lista ao vivo
   if (API.atletasPub && S.grupos.some(g => (g.atletas || []).some(id => !S.atletas.some(a => a.id === id)))) { try { S.atletas = await cache('atletas', API.atletas); } catch (e) { } }
