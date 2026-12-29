@@ -258,6 +258,7 @@ body{background:#fff radial-gradient(60vw 60vw at 110% -10%,rgba(129,151,79,.16)
 .eqbox{display:inline-block;margin:16px 0 14px;padding:14px 22px;border-radius:16px;background:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.35);box-shadow:0 10px 30px rgba(0,0,0,.12)}
 .eqbox .eq{margin:0}
 .apsec{background:linear-gradient(180deg,#fffaf0,#fff)}.apgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:18px 0 6px}@media(min-width:760px){.apgrid{grid-template-columns:repeat(4,1fr)}}.apc{background:#fff;border:1.5px solid #e2b94e;border-radius:16px;box-shadow:0 10px 28px rgba(58,70,33,.12);display:grid;place-items:center;grid-template-rows:1fr auto;gap:8px;padding:18px 12px;min-height:170px;font-weight:800;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink)}.apc img{height:104px;width:auto;max-width:100%;object-fit:contain}.apc img.wide{height:auto;width:92%;max-height:96px}.ftap{display:flex;flex-direction:column;align-items:center;gap:8px;margin:0 0 18px}.ftap small{font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.8}.ftap div{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.ftap img{background:#fff;border-radius:10px;padding:6px 10px;height:46px;width:auto;max-width:150px;object-fit:contain}
+.vnow{background:linear-gradient(180deg,#f3f7ea,#fff)}.aovivo{display:inline-flex;align-items:center;gap:8px;margin:0 0 6px;font-weight:900;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#b3261e}.aovivo span{width:10px;height:10px;border-radius:50%;background:#e53935;box-shadow:0 0 0 0 rgba(229,57,53,.6);animation:pulse 1.6s infinite}@keyframes pulse{70%{box-shadow:0 0 0 10px rgba(229,57,53,0)}100%{box-shadow:0 0 0 0 rgba(229,57,53,0)}}.btn.ig{background:linear-gradient(45deg,#f58529,#dd2a7b 50%,#8134af);border:0;color:#fff}.vgrp{background:#fff;border:1px solid rgba(129,151,79,.3);border-radius:14px;padding:12px;margin-top:12px;box-shadow:0 6px 16px rgba(58,70,33,.07)}.vgrp h4{margin:0 0 8px;font:900 14px Inter,sans-serif;text-transform:uppercase;letter-spacing:.06em;display:flex;justify-content:space-between;align-items:center;gap:8px}.vgrp h4 a{font-size:12px;color:#dd2a7b;text-decoration:none;white-space:nowrap}.vg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;align-items:start}#votaAgora{scroll-margin-top:110px}.vp{border:0;background:none;padding:0;text-align:center;cursor:pointer;font:inherit;color:var(--ink);min-width:0}.vp img,.vp .vi{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;display:block;background:var(--g);color:#fff;font-weight:900;display:grid;place-items:center}.vp b{display:block;font-size:12px;line-height:1.15;margin-top:5px;overflow-wrap:anywhere}.vp small{display:block;font-size:10.5px;color:var(--mut);line-height:1.15;margin-top:2px;overflow-wrap:anywhere}
 /* marquee */
 .marquee{margin-top:26px;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
 .mtrack{display:flex;width:max-content;animation:mq 26s linear infinite}
@@ -384,6 +385,16 @@ main{overflow-x:clip}
     <div class="h3slot" id="h3slot" role="img" aria-label="Troféu do prêmio: estrela dourada sobre base verde"><img src="trofeu/frente.jpg" alt="" width="900" height="900"><span class="drag">↔ Arraste para girar</span></div>
   </div></div>
 
+  <div class="sec vnow" id="votaAgora" hidden><div class="wrap">
+    <span class="mark"></span>
+    <p class="aovivo"><span></span> Votação aberta</p>
+    <h2 id="vnTit">Vote nos participantes</h2>
+    <p class="lead" id="vnTxt"></p>
+    <div class="ctas" style="margin:4px 0 6px"><a class="btn pri ig" href="https://www.instagram.com/winnersvolei/" target="_blank" rel="noopener">Votar no Instagram @winnersvolei</a></div>
+    <p class="hint">No perfil, toque na foto do @winnersvolei pra abrir os stories. Cada grupo tem a sua enquete.</p>
+    <div class="tabs" id="tabsH"></div>
+    <div id="vnGrid"></div>
+  </div></div>
   <div class="sec apsec" id="apoio"><div class="wrap">
     <span class="mark"></span>
     <h2>Empresas apoiadoras</h2>

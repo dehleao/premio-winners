@@ -324,8 +324,12 @@ function drawTimes() {
   $('timesMq').innerHTML = L.length ? `<div class="mtrack" style="animation-duration:${Math.max(20, half.length * 3)}s">${half.map((t, i) => logoEl(t, i >= L.length)).join('')}<div aria-hidden="true" style="display:contents">${half.map(t => logoEl(t, true)).join('')}</div></div>` : '';
   $('timesGrid').innerHTML = L.map(t => { const ig = t.ig.replace(/^@/, ''); const tag = ig ? 'a' : 'div'; return `<${tag} class="tcard"${ig ? ` href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener"` : ''}>${t.logo ? `<img class="tav" src="${t.logo}" alt="Logo ${esc(t.nome)}" loading="lazy">` : `<span class="tav">${esc(ini(t.nome))}</span>`}<span class="tinfo"><b>${esc(t.nome)}</b>${ig ? `<small>@${esc(ig)}</small>` : ''}<small class="tpos">${t.pos.length ? `${t.pos.length} atleta${t.pos.length > 1 ? 's' : ''} · ${POS.filter(p => t.pos.includes(p.id)).map(p => p.l).join(', ')}` : 'Time confirmado · atletas em breve'}</small></span></${tag}>`; }).join('');
 }
+const faseAtual = () => { const G = S.grupos.filter(g => g.atletas && g.atletas.length); return ORD.slice().reverse().find(f => G.some(g => g.fase === f)); };
 function drawStatus() {
-  $('statusTxt').innerHTML = '<b></b>' + (S.cfg.inscricoes ? 'Inscrições abertas até 25/12 · grátis · todos os times do Brasil' : S.grupos.some(g => g.aberto && g.fase === 'final') ? 'Final aberta · vote aqui e no Instagram' : 'Inscrições em breve · voto 100% popular');
+  const f = faseAtual();
+  $('statusTxt').innerHTML = '<b></b>' + (f ? `<a href="#inicio" data-vn style="color:inherit">${f === 'final' ? 'Final aberta · vote aqui e no Instagram' : f === 'fase1' ? '🔴 1ª fase aberta até 30/12 12h · vote nos stories do @winnersvolei' : FASES[f] + ' aberta · vote nos stories do @winnersvolei'} · ver participantes ↓</a>` : S.cfg.inscricoes ? 'Inscrições abertas até 25/12 · grátis · todos os times do Brasil' : 'Inscrições em breve · voto 100% popular');
+  const a = $('statusTxt').querySelector('[data-vn]'); if (a) a.onclick = e => { e.preventDefault(); if (vAtual !== 'inicio') location.hash = '#inicio'; setTimeout(() => $('votaAgora').scrollIntoView({ behavior: 'smooth', block: 'start' }), 120); };
+  const h = $('heroCtas'); if (h && f && f !== 'final') { h.innerHTML = `<a class="btn pri" href="#inicio" data-vn2>Ver participantes e votar</a><a class="btn sec" href="https://www.instagram.com/winnersvolei/" target="_blank" rel="noopener">Abrir @winnersvolei</a>`; h.querySelector('[data-vn2]').onclick = e => { e.preventDefault(); $('votaAgora').scrollIntoView({ behavior: 'smooth', block: 'start' }); }; }
 }
 
 /* ---------- inscrição ---------- */
@@ -364,6 +368,24 @@ function checarFoto(inp, hint) {
     im.onload = () => { if (Math.min(im.naturalWidth, im.naturalHeight) < 900) { hint.textContent = 'Essa foto é pequena e pode ficar sem nitidez na arte do atleta. Se tiver, envie a foto original, em tamanho maior (não use print).'; hint.style.color = '#b26a00'; } URL.revokeObjectURL(u); };
     im.src = u;
   });
+}
+/* ---------- votação aberta: participantes e onde votar, no topo da página inicial ---------- */
+const VN_TXT = { fase1: 'A 1ª fase está no ar até <b>30/12 às 12h</b> (horário de Brasília). A votação é nas enquetes dos stories do @winnersvolei, uma por grupo. Os 2 mais votados de cada grupo passam.', quartas: 'As quartas de final estão no ar. A votação é nas enquetes dos stories do @winnersvolei, em duelos de 1 contra 1.', final: 'A final está no ar: vote aqui no site e também na enquete dos stories do @winnersvolei.' };
+function drawVotaAgora() {
+  const sec = $('votaAgora'); if (!sec) return;
+  const G = S.grupos.filter(g => g.atletas && g.atletas.length), fase = faseAtual();
+  if (!fase) { sec.hidden = true; return; }
+  sec.hidden = false;
+  $('vnTit').textContent = fase === 'final' ? 'Final: vote nos finalistas' : `${FASES[fase]}: vote nos participantes`;
+  $('vnTxt').innerHTML = VN_TXT[fase] || 'A votação é nas enquetes dos stories do @winnersvolei.';
+  if (!S.tabH || !POS.some(p => p.id === S.tabH)) S.tabH = (POS.find(p => G.some(g => g.fase === fase && g.pos === p.id)) || POS[0]).id;
+  tabs($('tabsH'), S.tabH, p => { S.tabH = p; drawVotaAgora(); });
+  const L = G.filter(g => g.fase === fase && g.pos === S.tabH).sort(ordemG);
+  const card = id => { const a = atleta(id), f = img(a.foto); return `<button class="vp" data-id="${esc(id)}">${f ? `<img src="${f}" alt="" loading="lazy">` : `<span class="vi">${esc((a.nome || '?').slice(0, 1))}</span>`}<b>${esc(a.nome)}</b><small>${esc(a.time || '')}</small></button>`; };
+  const link = fase === 'final' ? '<a href="#votar">Votar no site →</a>' : '<a href="https://www.instagram.com/winnersvolei/" target="_blank" rel="noopener">Votar na enquete →</a>';
+  $('vnGrid').innerHTML = L.length ? L.map(g => `<div class="vgrp"><h4><span>${esc(nomeG(g))}</span>${link}</h4><div class="vg">${g.atletas.map(card).join('')}</div></div>`).join('')
+    : '<p class="hint" style="margin-top:12px">Essa posição ainda não tem grupos nessa fase.</p>';
+  $('vnGrid').querySelectorAll('.vp').forEach(b => b.onclick = () => openA(b.dataset.id));
 }
 /* ---------- vagas independentes ---------- */
 const VAGAS_INDEP = 4;
@@ -813,7 +835,7 @@ async function admGrupos(el) {
       <div class="ctas">${fin ? `<button class="btn ${g.aberto ? 'sec' : 'pri'}" data-tog="${esc(g.id)}">${g.aberto ? 'Fechar votação no site' : 'Abrir votação no site'}</button><button class="btn sec" data-cnt="${esc(g.id)}">Contar votos do site</button>` : ''}<button class="btn pri" data-pub="${esc(g.id)}">Salvar e publicar resultado</button><button class="btn sec" data-del="${esc(g.id)}">Apagar</button></div><p class="hint" data-gm="${esc(g.id)}">Enquete: número de votos de cada um (no Instagram, em "Ver quem votou").</p></div>`;
     }).join('');
   const gm = id => el.querySelector(`[data-gm="${CSS.escape(id)}"]`);
-  const reload = async () => { S.grupos = await API.grupos(); drawV(); drawR(); drawA(); drawStatus(); drawAdmin(); };
+  const reload = async () => { S.grupos = await API.grupos(); drawV(); drawR(); drawA(); drawStatus(); drawVotaAgora(); drawAdmin(); };
   const save = async g => { await API.salvarGrupo(g); await reload(); };
   const mk = async (fase, lists) => { await Promise.all(lists.map((l, i) => API.salvarGrupo({ id: `${A.pos}-${fase}-${LET[i]}`, pos: A.pos, fase, nome: fase === 'final' ? '' : (fase === 'quartas' ? String(i + 1) : LET[i]), atletas: l, aberto: false, resultado: null }))); await reload(); };
   const on = (id, f) => { if ($(id)) $(id).onclick = f; };
@@ -929,7 +951,7 @@ async function cache(k, fn) {
   if (API.demo) $('demoBar').hidden = false;
   try { [S.cfg, S.atletas, S.grupos] = await Promise.all([API.config(), cache('atletas', API.atletas), cache('grupos', API.grupos)]); } catch (e) { console.error(e); }
   try { S.timesPub = await cache('timesPub', API.timesPub); } catch (e) { S.timesPub = []; }
-  drawA(); drawV(); drawR(); drawI(); drawStatus(); drawCont(); TLdraw(); drawTimes();
+  drawA(); drawV(); drawR(); drawI(); drawStatus(); drawCont(); TLdraw(); drawTimes(); drawVotaAgora();
   API.onAuth(async u => {
     S.user = u; S.votos = {}; S.insc = null; S.time = undefined; A.lista = null;
     if (u) { try { (await API.meusVotos(u.uid)).forEach(v => S.votos[v.g] = v.a); } catch (e) { } }
