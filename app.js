@@ -22,7 +22,7 @@ const posN = id => (POS.find(p => p.id === id) || {}).l || id;
 const posCat = id => (POS.find(p => p.id === id) || {}).cat;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const img = u => (typeof u === 'string' && u.startsWith('data:image/')) ? u : '';
+const img = u => (typeof u === 'string' && (u.startsWith('data:image/') || /^dados\/fotos\/[\w-]+\.(jpg|png)$/.test(u))) ? u : '';
 const ini = n => String(n || '?').split(' ').filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 const CORES = ['#6d8240', '#4d5c2c', '#8a7a3a', '#5b6e33', '#3f4b24', '#7a8f4a'];
 const cor = id => CORES[[...String(id)].reduce((s, c) => s + c.charCodeAt(0), 0) % CORES.length];
@@ -45,6 +45,9 @@ async function firebaseAPI(cfg) {
     logout: () => A.signOut(auth),
     config: async () => { const s = await getDoc(doc(db, 'config', 'premio')); return s.exists() ? s.data() : {}; },
     atletas: () => all('atletas'),
+    // cópia estática (dados/*.json + fotos em arquivo, no GitHub Pages): o público não gasta a cota do Firebase
+    atletasPub: async () => { try { const r = await fetch('dados/atletas.json', { cache: 'no-cache' }); if (r.ok) return await r.json(); } catch (e) { } return all('atletas'); },
+    timesPubEst: async () => { try { const r = await fetch('dados/times.json', { cache: 'no-cache' }); if (r.ok) return await r.json(); } catch (e) { } return null; },
     grupos: () => all('grupos'),
     meusVotos: async uid => (await getDocs(query(collection(db, 'votos'), where('uid', '==', uid)))).docs.map(d => d.data()),
     votar: (uid, g, a) => setDoc(doc(db, 'votos', g + '_' + uid), { g, a, uid, t: serverTimestamp() }),
@@ -324,7 +327,9 @@ function drawTimes() {
   $('timesMq').innerHTML = L.length ? `<div class="mtrack" style="animation-duration:${Math.max(20, half.length * 3)}s">${half.map((t, i) => logoEl(t, i >= L.length)).join('')}<div aria-hidden="true" style="display:contents">${half.map(t => logoEl(t, true)).join('')}</div></div>` : '';
   $('timesGrid').innerHTML = L.map(t => { const ig = t.ig.replace(/^@/, ''); const tag = ig ? 'a' : 'div'; return `<${tag} class="tcard"${ig ? ` href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener"` : ''}>${t.logo ? `<img class="tav" src="${t.logo}" alt="Logo ${esc(t.nome)}" loading="lazy">` : `<span class="tav">${esc(ini(t.nome))}</span>`}<span class="tinfo"><b>${esc(t.nome)}</b>${ig ? `<small>@${esc(ig)}</small>` : ''}<small class="tpos">${t.pos.length ? `${t.pos.length} atleta${t.pos.length > 1 ? 's' : ''} · ${POS.filter(p => t.pos.includes(p.id)).map(p => p.l).join(', ')}` : 'Time confirmado · atletas em breve'}</small></span></${tag}>`; }).join('');
 }
-const faseAtual = () => { const G = S.grupos.filter(g => g.atletas && g.atletas.length); return ORD.slice().reverse().find(f => G.some(g => g.fase === f)); };
+// fases pelo relógio, pra mostrar onde votar mesmo se o banco de dados não responder
+const JANELAS = [['fase1', '2026-12-28T15:00:00Z', '2026-12-30T15:00:00Z']];
+const faseAtual = () => { const G = S.grupos.filter(g => g.atletas && g.atletas.length), f = ORD.slice().reverse().find(f => G.some(g => g.fase === f)); if (f) return f; const n = Date.now(), j = JANELAS.find(([, a, b]) => n >= Date.parse(a) && n < Date.parse(b)); return j ? j[0] : undefined; };
 function drawStatus() {
   const f = faseAtual();
   $('statusTxt').innerHTML = '<b></b>' + (f ? `<a href="#inicio" data-vn style="color:inherit">${f === 'final' ? 'Final aberta · vote aqui e no Instagram' : f === 'fase1' ? '🔴 1ª fase aberta até 30/12 12h · vote nos stories do @winnersvolei' : FASES[f] + ' aberta · vote nos stories do @winnersvolei'} · ver participantes ↓</a>` : S.cfg.inscricoes ? 'Inscrições abertas até 25/12 · grátis · todos os times do Brasil' : 'Inscrições em breve · voto 100% popular');
@@ -375,6 +380,7 @@ function drawVotaAgora() {
   const sec = $('votaAgora'); if (!sec) return;
   const G = S.grupos.filter(g => g.atletas && g.atletas.length), fase = faseAtual();
   if (!fase) { sec.hidden = true; return; }
+  if (!G.length) { sec.hidden = false; $('vnTit').textContent = `${FASES[fase]}: vote no Instagram`; $('vnTxt').innerHTML = VN_TXT[fase] || ''; $('tabsH').innerHTML = ''; $('vnGrid').innerHTML = '<p class="hint" style="margin-top:12px">Os participantes e os grupos estão nos stories e nos posts do @winnersvolei.</p>'; return; }
   sec.hidden = false;
   $('vnTit').textContent = fase === 'final' ? 'Final: vote nos finalistas' : `${FASES[fase]}: vote nos participantes`;
   $('vnTxt').innerHTML = VN_TXT[fase] || 'A votação é nas enquetes dos stories do @winnersvolei.';
@@ -949,8 +955,11 @@ async function cache(k, fn) {
   try { API = window.FB_CONFIG && !/[?&]teste\b/.test(location.search) ? await firebaseAPI(window.FB_CONFIG) : demoAPI(); }
   catch (e) { API = demoAPI(); }
   if (API.demo) $('demoBar').hidden = false;
-  try { [S.cfg, S.atletas, S.grupos] = await Promise.all([API.config(), cache('atletas', API.atletas), cache('grupos', API.grupos)]); } catch (e) { console.error(e); }
-  try { S.timesPub = await cache('timesPub', API.timesPub); } catch (e) { S.timesPub = []; }
+  const [rc, ra, rg] = await Promise.allSettled([API.config(), API.atletasPub ? API.atletasPub() : cache('atletas', API.atletas), cache('grupos', API.grupos)]);
+  if (rc.status === 'fulfilled') S.cfg = rc.value; if (ra.status === 'fulfilled') S.atletas = ra.value; if (rg.status === 'fulfilled') S.grupos = rg.value;
+  // grupo com atleta que não está na cópia estática (cópia antiga): busca a lista ao vivo
+  if (API.atletasPub && S.grupos.some(g => (g.atletas || []).some(id => !S.atletas.some(a => a.id === id)))) { try { S.atletas = await cache('atletas', API.atletas); } catch (e) { } }
+  try { S.timesPub = (API.timesPubEst && await API.timesPubEst()) || await cache('timesPub', API.timesPub); } catch (e) { S.timesPub = []; }
   drawA(); drawV(); drawR(); drawI(); drawStatus(); drawCont(); TLdraw(); drawTimes(); drawVotaAgora();
   API.onAuth(async u => {
     S.user = u; S.votos = {}; S.insc = null; S.time = undefined; A.lista = null;
