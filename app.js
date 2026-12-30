@@ -16,7 +16,7 @@ const POS = [
   { id: 'f-levantadora', cat: 'f', n: 'Levantadora', l: 'Levantadora feminina' },
   { id: 'f-libero', cat: 'f', n: 'Líbero', l: 'Líbero feminina' },
   { id: 'tecnico', cat: 't', n: 'Técnico', l: 'Técnico' }];
-const FASES = { fase1: '1ª fase', quartas: 'Quartas', final: 'Final', peneira: 'Peneira' };
+const FASES = { fase1: '1ª fase', quartas: '2ª fase', final: 'Final', peneira: 'Peneira' };
 const ORD = ['fase1', 'peneira', 'quartas', 'final'];
 const posN = id => (POS.find(p => p.id === id) || {}).l || id;
 const posCat = id => (POS.find(p => p.id === id) || {}).cat;
@@ -305,7 +305,9 @@ const pct = v => v.toFixed(1).replace('.', ',') + '%';
 function drawR() {
   tabs($('tabsR'), S.tabR, p => { S.tabR = p; drawR(); });
   const G = S.grupos.filter(g => g.pos === S.tabR && g.resultado && g.resultado.publicado).sort(ordemG);
-  $('rankArea').innerHTML = G.length ? G.map(g => `<div class="group"><div class="ghead"><h3>${FASES[g.fase]}${g.fase === 'final' ? '' : ' · ' + esc(nomeG(g))}</h3><span>${g.fase === 'final' ? '1º = vencedor' : g.fase === 'quartas' ? 'Vencedor do duelo avança' : 'Os 2 primeiros passam'}</span></div><div class="rk">${notas(g).map((r, i) => { const a = atleta(r.id); return `<div class="rr ${i < passam(g) ? 'first' : ''}"><span class="pl">${i + 1}º</span><div class="who"><b>${esc(a.nome)}</b><small>${esc(a.time)}${g.fase === 'final' ? ` · Enquete ${pct(r.pe)} · Site ${pct(r.ps)}` : ' · Enquete'}</small><div class="bar"><i style="width:${r.n.toFixed(1)}%"></i></div></div><span class="n">${pct(r.n)}</span></div>`; }).join('')}</div></div>`).join('')
+  const semNum = g => Array.isArray(g.resultado.classificados);
+  const listaCls = g => { const c = g.resultado.classificados, az = l => [...l].sort((x, y) => atleta(x).nome.localeCompare(atleta(y).nome, 'pt')); return [...az(c), ...az(g.atletas.filter(i => !c.includes(i)))].map(i => { const a = atleta(i), ok = c.includes(i); return `<div class="rr ${ok ? 'first' : ''}"><span class="pl">${ok ? '✓' : ''}</span><div class="who"><b>${esc(a.nome)}</b><small>${esc(a.time)}</small></div><span class="n" style="font-size:12px">${ok ? 'Classificado' : ''}</span></div>`; }).join(''); };
+  $('rankArea').innerHTML = G.length ? G.map(g => semNum(g) ? `<div class="group"><div class="ghead"><h3>${FASES[g.fase]} · ${esc(nomeG(g))}</h3><span>${g.fase === 'quartas' ? 'Vencedor do duelo avança' : 'Os 2 primeiros passam'}</span></div><div class="rk">${listaCls(g)}</div></div>` : `<div class="group"><div class="ghead"><h3>${FASES[g.fase]}${g.fase === 'final' ? '' : ' · ' + esc(nomeG(g))}</h3><span>${g.fase === 'final' ? '1º = vencedor' : g.fase === 'quartas' ? 'Vencedor do duelo avança' : 'Os 2 primeiros passam'}</span></div><div class="rk">${notas(g).map((r, i) => { const a = atleta(r.id); return `<div class="rr ${i < passam(g) ? 'first' : ''}"><span class="pl">${i + 1}º</span><div class="who"><b>${esc(a.nome)}</b><small>${esc(a.time)}${g.fase === 'final' ? ` · Enquete ${pct(r.pe)} · Site ${pct(r.ps)}` : ' · Enquete'}</small><div class="bar"><i style="width:${r.n.toFixed(1)}%"></i></div></div><span class="n">${pct(r.n)}</span></div>`; }).join('')}</div></div>`).join('')
     : `<div class="empty"><b>Ainda não há resultado de ${posN(S.tabR)}.</b>Os resultados aparecem aqui ao fim de cada votação.</div>`;
 }
 function drawCont() {
@@ -333,7 +335,7 @@ const JANELAS = [['fase1', '2026-12-28T15:00:00Z', '2026-12-30T15:00:00Z']];
 const faseAtual = () => { const G = S.grupos.filter(g => g.atletas && g.atletas.length), f = ORD.slice().reverse().find(f => G.some(g => g.fase === f)); if (f) return f; const n = Date.now(), j = JANELAS.find(([, a, b]) => n >= Date.parse(a) && n < Date.parse(b)); return j ? j[0] : undefined; };
 function drawStatus() {
   const f = faseAtual();
-  $('statusTxt').innerHTML = '<b></b>' + (f ? `<a href="#inicio" data-vn style="color:inherit">${f === 'final' ? 'Final aberta · vote aqui e no Instagram' : f === 'fase1' ? '🔴 1ª fase aberta até 30/12 12h · vote nos stories do @winnersvolei' : FASES[f] + ' aberta · vote nos stories do @winnersvolei'} · ver participantes ↓</a>` : S.cfg.inscricoes ? 'Inscrições abertas até 25/12 · grátis · todos os times do Brasil' : 'Inscrições em breve · voto 100% popular');
+  $('statusTxt').innerHTML = '<b></b>' + (f ? `<a href="#inicio" data-vn style="color:inherit">${f === 'final' ? 'Final aberta · vote aqui e no Instagram' : f === 'fase1' ? '🔴 1ª fase aberta até 30/12 12h · vote nos stories do @winnersvolei' : f === 'quartas' && Date.now() < Date.parse('2027-01-02T03:00:00Z') ? '🏆 112 classificados · 2ª fase em 02 e 03/01 nos stories do @winnersvolei' : FASES[f] + ' aberta · vote nos stories do @winnersvolei'} · ver participantes ↓</a>` : S.cfg.inscricoes ? 'Inscrições abertas até 25/12 · grátis · todos os times do Brasil' : 'Inscrições em breve · voto 100% popular');
   const a = $('statusTxt').querySelector('[data-vn]'); if (a) a.onclick = e => { e.preventDefault(); if (vAtual !== 'inicio') location.hash = '#inicio'; setTimeout(() => $('votaAgora').scrollIntoView({ behavior: 'smooth', block: 'start' }), 120); };
   const h = $('heroCtas'); if (h && f && f !== 'final') { h.innerHTML = `<a class="btn pri" href="#inicio" data-vn2>Ver participantes e votar</a><a class="btn sec" href="https://www.instagram.com/winnersvolei/" target="_blank" rel="noopener">Abrir @winnersvolei</a>`; h.querySelector('[data-vn2]').onclick = e => { e.preventDefault(); $('votaAgora').scrollIntoView({ behavior: 'smooth', block: 'start' }); }; }
 }
@@ -376,21 +378,23 @@ function checarFoto(inp, hint) {
   });
 }
 /* ---------- votação aberta: participantes e onde votar, no topo da página inicial ---------- */
-const VN_TXT = { fase1: 'A 1ª fase está no ar até <b>30/12 às 12h</b> (horário de Brasília). A votação é nas enquetes dos stories do @winnersvolei, uma por grupo. Os 2 mais votados de cada grupo passam.', quartas: 'As quartas de final estão no ar. A votação é nas enquetes dos stories do @winnersvolei, em duelos de 1 contra 1.', final: 'A final está no ar: vote aqui no site e também na enquete dos stories do @winnersvolei.' };
+const VN_TXT = { fase1: 'A 1ª fase está no ar até <b>30/12 às 12h</b> (horário de Brasília). A votação é nas enquetes dos stories do @winnersvolei, uma por grupo. Os 2 mais votados de cada grupo passam.', quartas: 'Passaram de fase 112 atletas. Na 2ª fase é 1 contra 1: a votação dos duelos é em <b>02 e 03/01</b>, nas enquetes dos stories do @winnersvolei. Os 4 vencedores com mais votos em cada posição vão pra final.', final: 'A final está no ar: vote aqui no site e também na enquete dos stories do @winnersvolei.' };
 function drawVotaAgora() {
   const sec = $('votaAgora'); if (!sec) return;
   const G = S.grupos.filter(g => g.atletas && g.atletas.length), fase = faseAtual();
   if (!fase) { sec.hidden = true; return; }
   if (!G.length) { sec.hidden = false; $('vnTit').textContent = `${FASES[fase]}: vote no Instagram`; $('vnTxt').innerHTML = VN_TXT[fase] || ''; $('tabsH').innerHTML = ''; $('vnGrid').innerHTML = '<p class="hint" style="margin-top:12px">Os participantes e os grupos estão nos stories e nos posts do @winnersvolei.</p>'; return; }
   sec.hidden = false;
-  $('vnTit').textContent = fase === 'final' ? 'Final: vote nos finalistas' : `${FASES[fase]}: vote nos participantes`;
+  const antes = fase === 'quartas' && Date.now() < Date.parse('2027-01-02T03:00:00Z');
+  sec.querySelector('.aovivo').innerHTML = antes ? '<span></span> Próxima votação: 02 e 03/01' : '<span></span> Votação aberta';
+  $('vnTit').textContent = fase === 'final' ? 'Final: vote nos finalistas' : fase === 'quartas' ? (antes ? '2ª fase: confira os duelos' : '2ª fase: vote nos duelos') : `${FASES[fase]}: vote nos participantes`;
   $('vnTxt').innerHTML = VN_TXT[fase] || 'A votação é nas enquetes dos stories do @winnersvolei.';
   if (!S.tabH || !POS.some(p => p.id === S.tabH)) S.tabH = (POS.find(p => G.some(g => g.fase === fase && g.pos === p.id)) || POS[0]).id;
   tabs($('tabsH'), S.tabH, p => { S.tabH = p; drawVotaAgora(); });
   const L = G.filter(g => g.fase === fase && g.pos === S.tabH).sort(ordemG);
   const card = id => { const a = atleta(id), f = img(a.foto); return `<button class="vp" data-id="${esc(id)}">${f ? `<img src="${f}" alt="" loading="lazy">` : `<span class="vi">${esc((a.nome || '?').slice(0, 1))}</span>`}<b>${esc(a.nome)}</b><small>${esc(a.time || '')}</small></button>`; };
   const link = fase === 'final' ? '<a href="#votar">Votar no site →</a>' : '<a href="https://www.instagram.com/winnersvolei/" target="_blank" rel="noopener">Votar na enquete →</a>';
-  $('vnGrid').innerHTML = L.length ? L.map(g => `<div class="vgrp"><h4><span>${esc(nomeG(g))}</span>${link}</h4><div class="vg">${g.atletas.map(card).join('')}</div></div>`).join('')
+  $('vnGrid').innerHTML = L.length ? L.map(g => `<div class="vgrp"><h4><span>${esc(nomeG(g))}</span>${link}</h4>${g.fase === 'quartas' ? `<div class="vg duelo">${card(g.atletas[0])}<span class="vx">X</span>${card(g.atletas[1])}</div>` : `<div class="vg">${g.atletas.map(card).join('')}</div>`}</div>`).join('')
     : '<p class="hint" style="margin-top:12px">Essa posição ainda não tem grupos nessa fase.</p>';
   $('vnGrid').querySelectorAll('.vp').forEach(b => b.onclick = () => openA(b.dataset.id));
 }
