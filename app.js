@@ -386,6 +386,8 @@ function drawVotaAgora() {
   if (!G.length) { sec.hidden = false; $('vnTit').textContent = `${FASES[fase]}: vote no Instagram`; $('vnTxt').innerHTML = VN_TXT[fase] || ''; $('tabsH').innerHTML = ''; $('vnGrid').innerHTML = '<p class="hint" style="margin-top:12px">Os participantes e os grupos estão nos stories e nos posts do @winnersvolei.</p>'; return; }
   sec.hidden = false;
   const antes = fase === 'quartas' && Date.now() < Date.parse('2027-01-02T03:00:00Z');
+  sec.querySelector('.btn.ig').textContent = antes ? 'Seguir o @winnersvolei pra votar em 02/01' : 'Votar no Instagram @winnersvolei';
+  sec.querySelector('.ctas + .hint').textContent = antes ? 'As enquetes dos duelos abrem em 02/01 nos stories do @winnersvolei. Siga o perfil pra não perder.' : 'No perfil, toque na foto do @winnersvolei pra abrir os stories. Cada grupo tem a sua enquete.';
   sec.querySelector('.aovivo').innerHTML = antes ? '<span></span> Próxima votação: 02 e 03/01' : '<span></span> Votação aberta';
   $('vnTit').textContent = fase === 'final' ? 'Final: vote nos finalistas' : fase === 'quartas' ? (antes ? '2ª fase: confira os duelos' : '2ª fase: vote nos duelos') : `${FASES[fase]}: vote nos participantes`;
   $('vnTxt').innerHTML = VN_TXT[fase] || 'A votação é nas enquetes dos stories do @winnersvolei.';
@@ -393,7 +395,7 @@ function drawVotaAgora() {
   tabs($('tabsH'), S.tabH, p => { S.tabH = p; drawVotaAgora(); });
   const L = G.filter(g => g.fase === fase && g.pos === S.tabH).sort(ordemG);
   const card = id => { const a = atleta(id), f = img(a.foto); return `<button class="vp" data-id="${esc(id)}">${f ? `<img src="${f}" alt="" loading="lazy">` : `<span class="vi">${esc((a.nome || '?').slice(0, 1))}</span>`}<b>${esc(a.nome)}</b><small>${esc(a.time || '')}</small></button>`; };
-  const link = fase === 'final' ? '<a href="#votar">Votar no site →</a>' : '<a href="https://www.instagram.com/winnersvolei/" target="_blank" rel="noopener">Votar na enquete →</a>';
+  const link = fase === 'final' ? '<a href="#votar">Votar no site →</a>' : antes ? '<span style="font-size:12px;color:var(--mut)">Votação em 02 e 03/01</span>' : '<a href="https://www.instagram.com/winnersvolei/" target="_blank" rel="noopener">Votar na enquete →</a>';
   $('vnGrid').innerHTML = L.length ? L.map(g => `<div class="vgrp"><h4><span>${esc(nomeG(g))}</span>${link}</h4>${g.fase === 'quartas' ? `<div class="vg duelo">${card(g.atletas[0])}<span class="vx">X</span>${card(g.atletas[1])}</div>` : `<div class="vg">${g.atletas.map(card).join('')}</div>`}</div>`).join('')
     : '<p class="hint" style="margin-top:12px">Essa posição ainda não tem grupos nessa fase.</p>';
   $('vnGrid').querySelectorAll('.vp').forEach(b => b.onclick = () => openA(b.dataset.id));
